@@ -127,3 +127,9 @@
 ## High-tech luxury website
 - [x] Redesign the public website with champagne/obsidian styling, stable typography and truthful interactive previews.
 - [x] Verify three screen sizes, local preview choices, planned-day slider, feature tabs, film playback, direct Concierge entry, and 11 public website/entry tests.
+
+## Cinematic website and complete journey
+- [x] Create coordinated illustrative arrival, hotel, dining and evening images.
+- [x] Add a complete local Lisbon–Madrid journey with hotel, dining, concert/football preferences.
+- [x] Add purposeful motion, richer image stories and reduced-motion support.
+- [x] Verify images, journey choices, keyboard/reduced-motion, film, demo entry and regression tests.

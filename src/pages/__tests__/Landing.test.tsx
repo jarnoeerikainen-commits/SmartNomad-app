@@ -28,4 +28,33 @@ describe('public website previews', () => {
     for (const link of screen.getAllByRole('link', { name: 'Demo APP' })) expect(link).toHaveAttribute('href', DEMO_APP_ENTRY);
     expect(screen.getByRole('link', { name: 'Meet your Concierge' })).toHaveAttribute('href', DEMO_APP_ENTRY);
   });
+  it('keeps flight, hotel, restaurant and evening visible throughout the journey', () => {
+    open();
+    const summary = screen.getByRole('region', { name: 'Complete journey summary' });
+    expect(summary).toHaveTextContent('Hotel preferences');
+    expect(summary).toHaveTextContent('Restaurant preferences');
+    expect(summary).toHaveTextContent('Concert preference');
+    fireEvent.click(screen.getByRole('button', { name: /02 Hotel/ }));
+    expect(screen.getByText('A stay that feels like you.')).toBeInTheDocument();
+    expect(summary).toHaveTextContent('Flight preferences');
+    fireEvent.click(screen.getByRole('button', { name: /03 Restaurant/ }));
+    expect(screen.getByText('Make room for a memorable table.')).toBeInTheDocument();
+  });
+  it('keeps favourite artist and team optional and separate without writing to the profile', () => {
+    const write = vi.spyOn(Storage.prototype, 'setItem');
+    open();
+    fireEvent.click(screen.getByRole('button', { name: /04 Evening/ }));
+    expect(screen.getByLabelText(/Favourite artist/)).toHaveValue('');
+    fireEvent.change(screen.getByLabelText(/Favourite artist/), { target: { value: 'Favourite artist example' } });
+    expect(screen.getByRole('region', { name: 'Complete journey summary' })).toHaveTextContent('Favourite artist example');
+    fireEvent.click(screen.getByRole('button', { name: /^Football match$/ }));
+    expect(screen.getByLabelText(/Favourite team/)).toHaveValue('');
+    fireEvent.change(screen.getByLabelText(/Favourite team/), { target: { value: 'Favourite team example' } });
+    expect(screen.getByRole('region', { name: 'Complete journey summary' })).toHaveTextContent('Favourite team example');
+    fireEvent.click(screen.getByRole('button', { name: /^Concert$/ }));
+    expect(screen.getByLabelText(/Favourite artist/)).toHaveValue('Favourite artist example');
+    expect(write).not.toHaveBeenCalled();
+    write.mockRestore();
+  });
+
 });

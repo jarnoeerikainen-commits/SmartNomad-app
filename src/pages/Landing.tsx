@@ -6,11 +6,13 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/compone
 import { DEMO_APP_ENTRY } from '@/utils/mobileEntry';
 import logo from '@/assets/supernomad-logo.jpg';
 import heroImg from '@/assets/landing-hero.jpg';
-import travelImg from '@/assets/landing-travel.jpg';
-import lifestyleImg from '@/assets/landing-lifestyle.jpg';
+import arrivalAsset from '@/assets/cinematic-arrival.webp.asset.json';
+import hotelAsset from '@/assets/boutique-suite.webp.asset.json';
+import eveningAsset from '@/assets/stadium-evening.webp.asset.json';
+import { JourneyPreview, JourneyStory } from '@/components/landing/JourneyPreview';
 
 const examples = {
-  travel: { prompt: 'Help me plan Lisbon → Madrid.', reply: 'Let’s start with your dates and cabin preference. Then we can compare travel options and review a demo itinerary together.', label: 'Travel planning', icon: Plane },
+  travel: { prompt: 'Plan Lisbon → Madrid: flight, boutique hotel, Spanish dining, and a concert or football match.', reply: 'Let’s build the whole journey around your dates: flight and cabin preferences, hotel style and room needs, restaurant cuisine and dietary needs, then your favourite artist or football team. We’ll verify real offers and schedules before you approve anything.', label: 'Travel planning', icon: Plane },
   tax: { prompt: 'Help me review my tax days.', reply: 'Open Tax Intelligence to record confirmed arrival and departure dates. We’ll keep planned travel separate and show country-specific rules for your review.', label: 'Tax-day review', icon: Calculator },
   sport: { prompt: 'Find somewhere to play padel.', reply: 'Which city would you like to explore? I can help review source-listed venues. Availability needs confirmation with the venue; people introductions remain paused.', label: 'Sports & local life', icon: Trophy },
 };
@@ -41,6 +43,16 @@ const Landing: React.FC = () => {
     import('@/services/AffiliateService').then(({ AffiliateService }) => AffiliateService.captureRefFromUrl());
   }, []);
 
+  useEffect(() => {
+    const sections = document.querySelectorAll('.sn-site .sn-section');
+    if (!('IntersectionObserver' in window)) return;
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => { if (entry.isIntersecting) { entry.target.classList.add('sn-in-view'); observer.unobserve(entry.target); } });
+    }, { threshold: 0.08 });
+    sections.forEach(section => observer.observe(section));
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <div className="sn-site">
       <a href="#main" className="sn-skip">Skip to content</a>
@@ -51,14 +63,14 @@ const Landing: React.FC = () => {
             <span className="font-display text-xl tracking-tight">Super<span className="text-site-gold">Nomad</span></span>
           </a>
           <nav aria-label="Main navigation" className="hidden lg:flex gap-7 text-xs text-site-muted">
-            <a href="#concierge">Concierge AI</a><a href="#ecosystem">The ecosystem</a><a href="#pricing">Membership</a><a href="#trust">Our principles</a>
+            <a href="#journey">Your journey</a><a href="#concierge">Concierge AI</a><a href="#ecosystem">The ecosystem</a><a href="#pricing">Membership</a><a href="#trust">Our principles</a>
           </nav>
           <DemoLink className="sn-header-cta" />
         </div>
       </header>
       <main id="main">
         <section id="top" className="sn-hero">
-          <img src={heroImg} alt="" className="sn-hero-background" width={1920} height={1080} />
+          <img src={arrivalAsset.url} alt="" className="sn-hero-background" width={1920} height={1080} />
           <div className="sn-hero-shade" />
           <div className="sn-container relative">
             <div className="grid lg:grid-cols-[1.1fr_1fr] items-center gap-14 lg:gap-12">
@@ -70,16 +82,11 @@ const Landing: React.FC = () => {
                 <p className="mt-4 text-xs text-site-muted">Explore the demo. No signup required.</p>
                 <div className="sn-hero-trust"><span><Lock size={14} /> Encrypted local vault</span><span><Mic size={14} /> Voice-enabled Concierge</span></div>
               </div>
-              <div className="sn-command" aria-label="Illustrative product preview">
-                <div className="sn-command-top"><span className="flex items-center gap-2"><Globe2 size={15} /> YOUR WORLD. IN PERSPECTIVE.</span><span className="sn-demo-label">DEMO PREVIEW</span></div>
-                <div className="sn-orbit" aria-hidden="true">
-                  <div className="sn-orbit-circle sn-orbit-outer" /><div className="sn-orbit-circle sn-orbit-inner" />
-                  <svg viewBox="0 0 400 240" className="sn-globe"><defs><radialGradient id="globeFill"><stop stopColor="currentColor" stopOpacity="0.13" /><stop offset="1" stopColor="currentColor" stopOpacity="0.01" /></radialGradient></defs><circle cx="200" cy="120" r="95" fill="url(#globeFill)" /><g fill="none" stroke="currentColor" strokeWidth="0.6" opacity="0.55"><circle cx="200" cy="120" r="95" /><ellipse cx="200" cy="120" rx="48" ry="95" /><ellipse cx="200" cy="120" rx="78" ry="95" /><ellipse cx="200" cy="120" rx="95" ry="32" /><ellipse cx="200" cy="120" rx="95" ry="66" /><path d="M105 120h190M200 25v190" /></g><path d="M137 92Q211 20 272 143" fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray="3 5" /><circle cx="137" cy="92" r="4" fill="currentColor" /><circle cx="272" cy="143" r="4" fill="currentColor" /></svg>
-                  <span className="sn-orbit-caption">A little less complexity.<br /><strong>A world more possibility.</strong></span>
-                </div>
-                <div className="sn-command-row"><span className="sn-icon"><Plane size={19} /></span><div><span className="sn-small-label">YOUR NEXT CHAPTER</span><div className="mt-1 text-sm">Lisbon <span className="text-site-gold mx-2">→</span> Madrid</div></div><span className="sn-demo-label ml-auto">Illustrative itinerary</span></div>
-                <div className="sn-command-bottom"><span><ShieldCheck size={14} /> You remain in control</span><ArrowUpRight size={16} /></div>
-                <div className="sn-floating-note"><Sparkles size={18} className="text-site-gold" /><div><strong>Your Concierge, one tap away.</strong><span>Research. Review. Decide.</span></div></div>
+              <div className="sn-hero-collage" aria-label="Illustrative complete travel experience">
+                <div className="sn-collage-main"><img src={hotelAsset.url} alt="AI-generated boutique hotel suite" /><div className="sn-scene-overlay" /><span className="sn-demo-label">ILLUSTRATIVE JOURNEY</span><div className="sn-collage-caption"><span>LISBON → MADRID</span><h2>One trip.<br /><em>All your preferences.</em></h2></div></div>
+                <a href="#journey" className="sn-collage-ticket"><span className="sn-icon"><Plane size={20} /></span><div><span className="sn-small-label">YOUR COMPLETE JOURNEY</span><strong>Flight · Hotel · Restaurant</strong><span>Plus your favourite concert or football match</span></div><ArrowUpRight size={18} /></a>
+                <div className="sn-collage-evening"><img src={eveningAsset.url} alt="AI-generated stadium evening" /><div className="sn-scene-overlay" /><span>Make the evening yours.</span></div>
+                <span className="sn-hero-image-credit">AI-generated illustrative scenes</span>
               </div>
             </div>
             <div className="sn-hero-bottom"><span>DESIGNED FOR A LIFE IN MOTION</span><a href="#concierge">Discover SuperNomad <ChevronDown size={14} /></a></div>
@@ -87,6 +94,8 @@ const Landing: React.FC = () => {
         </section>
 
         <div className="sn-category-strip" aria-label="Product areas"><div className="sn-container flex flex-wrap justify-between gap-5">{['AI CONCIERGE', 'TAX INTELLIGENCE', 'TRAVEL & IDENTITY', 'LOCAL LIFE'].map(x => <span key={x}>{x}</span>)}</div></div>
+
+        <JourneyPreview />
 
         <section id="concierge" className="sn-section sn-concierge">
           <div className="sn-container grid lg:grid-cols-2 gap-12 lg:gap-20 items-center">
@@ -100,6 +109,8 @@ const Landing: React.FC = () => {
           </div>
         </section>
 
+        <JourneyStory />
+
         <section id="problem" className="sn-section sn-pearl">
           <div className="sn-container grid lg:grid-cols-2 gap-12 lg:gap-20 items-center">
             <div className="sn-tax-preview"><div className="flex justify-between gap-3 items-center"><span className="sn-small-label">TAX DAYS / PLANNING VIEW</span><span className="sn-demo-label">DEMO DATA</span></div><div className="sn-tax-count"><span>{42 + plannedDays}</span><div>illustrative days<br />including this plan</div></div><div className="sn-day-grid" aria-hidden="true">{Array.from({ length: 84 }, (_, i) => <span key={i} className={i < 42 ? 'sn-day-recorded' : i < 42 + plannedDays ? 'sn-day-planned' : ''} />)}</div><div className="flex flex-wrap gap-5 text-xs my-6"><span className="flex items-center gap-2"><i className="sn-key sn-day-recorded" />42 sample recorded days</span><span className="flex items-center gap-2"><i className="sn-key sn-day-planned" />{plannedDays} planned days</span></div><label htmlFor="planned-days" className="text-sm flex justify-between mb-3">Explore a planned stay <strong>{plannedDays} days</strong></label><input id="planned-days" type="range" min="0" max="30" value={plannedDays} onChange={e => setPlannedDays(Number(e.target.value))} className="sn-range" /><p className="text-xs leading-relaxed mt-5 text-site-muted">Illustrative day totals only. Not a residency determination or a Schengen calculation. Planned days are not confirmed presence.</p></div>
@@ -110,7 +121,7 @@ const Landing: React.FC = () => {
         <section id="ecosystem" className="sn-section">
           <div className="sn-container"><div className="sn-section-heading"><div><Eyebrow>03 / ONE CONNECTED ECOSYSTEM</Eyebrow><h2 className="sn-title">A world of tools.<br /><em>One place to begin.</em></h2></div><p className="sn-copy max-w-sm">From your first question to your next chapter, explore the tools that make a borderless life easier to organize.</p></div>
             <Tabs defaultValue="travel" className="sn-showcase"><TabsList className="sn-tabs" aria-label="Explore product areas"><TabsTrigger value="travel">Travel</TabsTrigger><TabsTrigger value="tax">Tax Intelligence</TabsTrigger><TabsTrigger value="identity">Identity Vault</TabsTrigger><TabsTrigger value="local">Local Life</TabsTrigger></TabsList>
-              {[{ id: 'travel', img: travelImg, label: 'THE NEXT CHAPTER', title: 'Your journey. Thought through.', desc: 'Bring itinerary research, loyalty preferences, and approved demo bookings into one conversation.', icon: Plane }, { id: 'tax', img: heroImg, label: 'A CLEARER PICTURE', title: 'Your travel days, in context.', desc: 'Review confirmed visits and planned stays alongside country-specific day-counting information.', icon: Calculator }, { id: 'identity', img: travelImg, label: 'PRIVACY BY CHOICE', title: 'Carry less. Control more.', desc: 'Organize sensitive records in your encrypted local vault and review permissions before connected actions.', icon: Fingerprint }, { id: 'local', img: lifestyleImg, label: 'BEYOND THE ITINERARY', title: 'Find your rhythm in a new city.', desc: 'Discover workspaces, local services, and source-listed sports venues when you ask. People introductions remain paused.', icon: Trophy }].map(item => <TabsContent key={item.id} value={item.id} className="sn-tab-panel"><img src={item.img} alt="" loading="lazy" /><div className="sn-tab-shade" /><div className="sn-tab-copy"><item.icon size={27} className="text-site-gold mb-6" /><Eyebrow>{item.label}</Eyebrow><h3 className="font-display text-3xl md:text-4xl mt-4 mb-5">{item.title}</h3><p className="text-site-muted text-sm leading-relaxed max-w-md">{item.desc}</p><DemoLink className="mt-7">Explore the app</DemoLink></div></TabsContent>)}
+              {[{ id: 'travel', img: arrivalAsset.url, label: 'THE NEXT CHAPTER', title: 'Your journey. Thought through.', desc: 'Bring itinerary research, loyalty preferences, and approved demo bookings into one conversation.', icon: Plane }, { id: 'tax', img: hotelAsset.url, label: 'A CLEARER PICTURE', title: 'Your travel days, in context.', desc: 'Review confirmed visits and planned stays alongside country-specific day-counting information.', icon: Calculator }, { id: 'identity', img: heroImg, label: 'PRIVACY BY CHOICE', title: 'Carry less. Control more.', desc: 'Organize sensitive records in your encrypted local vault and review permissions before connected actions.', icon: Fingerprint }, { id: 'local', img: eveningAsset.url, label: 'BEYOND THE ITINERARY', title: 'Find your rhythm in a new city.', desc: 'Discover workspaces, local services, and source-listed sports venues when you ask. People introductions remain paused.', icon: Trophy }].map(item => <TabsContent key={item.id} value={item.id} className="sn-tab-panel"><img src={item.img} alt="" loading="lazy" /><div className="sn-tab-shade" /><div className="sn-tab-copy"><item.icon size={27} className="text-site-gold mb-6" /><Eyebrow>{item.label}</Eyebrow><h3 className="font-display text-3xl md:text-4xl mt-4 mb-5">{item.title}</h3><p className="text-site-muted text-sm leading-relaxed max-w-md">{item.desc}</p><DemoLink className="mt-7">Explore the app</DemoLink></div></TabsContent>)}
             </Tabs>
             <div className="sn-capabilities">{capabilities.map(({ icon: Icon, title, desc }) => <div key={title} className="sn-capability"><Icon size={22} /><h3>{title}</h3><p>{desc}</p></div>)}</div>
           </div>
