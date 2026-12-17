@@ -197,11 +197,9 @@ const Landing: React.FC = () => {
             </p>
 
             <div className="flex flex-col items-stretch justify-center gap-2 pt-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
-              <button type="button" onClick={() => setFilmMode('teaser')}>
-                <Button size="lg" variant="outline" className="w-full border-[hsl(43_96%_56%/0.5)] bg-[hsl(220_22%_8%/0.35)] px-5 py-4 text-sm text-white hover:bg-[hsl(43_96%_56%/0.12)] hover:text-white sm:w-auto sm:px-7 sm:py-5 sm:text-base">
+                <Button onClick={() => setFilmMode('teaser')} size="lg" variant="outline" className="w-full border-[hsl(43_96%_56%/0.5)] bg-[hsl(220_22%_8%/0.35)] px-5 py-4 text-sm text-white hover:bg-[hsl(43_96%_56%/0.12)] hover:text-white sm:w-auto sm:px-7 sm:py-5 sm:text-base">
                   <PlayCircle className="mr-2 h-4 w-4 sm:h-5 sm:w-5 text-[hsl(var(--gold))]" /> Watch teaser
                 </Button>
-              </button>
               <Magnetic>
                 <Link to={DEMO_APP_ENTRY}>
                   <Button size="lg" className="sn-gold-ring w-full rounded-md bg-gradient-to-r from-[hsl(var(--gold-dark))] via-[hsl(var(--gold))] to-[hsl(var(--gold-light))] px-5 py-4 text-sm font-semibold text-[hsl(220_22%_10%)] shadow-[var(--shadow-glow-gold)] transition-transform hover:scale-[1.03] hover:opacity-95 sm:w-auto sm:px-7 sm:py-5 sm:text-base">

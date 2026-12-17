@@ -1,6 +1,7 @@
 import React from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { evaluateAnswer } from '@/utils/conciergeQuality';
 import AITravelAssistant from '../AITravelAssistant';
 import AdminAgentLive from '@/pages/admin/AdminAgentLive';
 
@@ -193,6 +194,8 @@ describe('AITravelAssistant slow-response resilience', () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
     expect(errors).toHaveLength(0);
+    expect(evaluateAnswer).not.toHaveBeenCalled();
+    expect(vi.mocked(fetch).mock.calls.filter(([url]) => String(url).includes('/travel-assistant'))).toHaveLength(1);
 
     errorSpy.mockRestore();
   });

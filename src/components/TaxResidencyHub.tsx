@@ -1,4 +1,5 @@
 import React, { useState, lazy, Suspense } from 'react';
+import { TaxVisitReview } from './TaxVisitReview';
 import SourceOfTruthChip from '@/components/SourceOfTruthChip';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -197,35 +198,35 @@ const TaxResidencyHub: React.FC<TaxResidencyHubProps> = ({
       {/* Main Content Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
         <TabsList className="grid w-full grid-cols-2 lg:grid-cols-4 xl:grid-cols-8 gap-2 h-auto">
-          <TabsTrigger value="dashboard" className="flex items-center gap-2">
+          <TabsTrigger value="dashboard" aria-label="Dashboard" className="flex items-center gap-2">
             <Globe className="h-4 w-4" />
             <span className="hidden sm:inline">Dashboard</span>
           </TabsTrigger>
-          <TabsTrigger value="settings" className="flex items-center gap-2">
+          <TabsTrigger value="settings" aria-label="Settings" className="flex items-center gap-2">
             <Scale className="h-4 w-4" />
             <span className="hidden sm:inline">Settings</span>
           </TabsTrigger>
-          <TabsTrigger value="tracker" className="flex items-center gap-2">
+          <TabsTrigger value="tracker" aria-label="Day Tracker" className="flex items-center gap-2">
             <MapPin className="h-4 w-4" />
             <span className="hidden sm:inline">Day Tracker</span>
           </TabsTrigger>
-          <TabsTrigger value="calculators" className="flex items-center gap-2">
+          <TabsTrigger value="calculators" aria-label="Calculators" className="flex items-center gap-2">
             <Calculator className="h-4 w-4" />
             <span className="hidden sm:inline">Calculators</span>
           </TabsTrigger>
-          <TabsTrigger value="scenario" className="flex items-center gap-2">
+          <TabsTrigger value="scenario" aria-label="Scenarios" className="flex items-center gap-2">
             <TrendingUp className="h-4 w-4" />
             <span className="hidden sm:inline">Scenarios</span>
           </TabsTrigger>
-          <TabsTrigger value="alerts" className="flex items-center gap-2">
+          <TabsTrigger value="alerts" aria-label="Alerts" className="flex items-center gap-2">
             <AlertTriangle className="h-4 w-4" />
             <span className="hidden sm:inline">Alerts</span>
           </TabsTrigger>
-          <TabsTrigger value="reports" className="flex items-center gap-2">
+          <TabsTrigger value="reports" aria-label="Reports" className="flex items-center gap-2">
             <FileText className="h-4 w-4" />
             <span className="hidden sm:inline">Reports</span>
           </TabsTrigger>
-          <TabsTrigger value="comparison" className="flex items-center gap-2">
+          <TabsTrigger value="comparison" aria-label="Compare" className="flex items-center gap-2">
             <BarChart3 className="h-4 w-4" />
             <span className="hidden sm:inline">Compare</span>
           </TabsTrigger>
@@ -401,6 +402,7 @@ const TaxResidencyHub: React.FC<TaxResidencyHubProps> = ({
 
         {/* Calculators Tab */}
         <TabsContent value="calculators" className="space-y-6">
+          <TaxVisitReview />
           <Tabs defaultValue="us" className="space-y-6">
             <TabsList className="grid w-full grid-cols-1 sm:grid-cols-4">
               <TabsTrigger value="us">US Tax</TabsTrigger>

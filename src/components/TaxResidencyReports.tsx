@@ -1,319 +1,76 @@
-import React from 'react';
+import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { FileText, Download, Calendar, Shield, FileCheck, BarChart } from 'lucide-react';
-import { Country } from '@/types/country';
-import { useToast } from '@/hooks/use-toast';
+import SourceOfTruthChip from '@/components/SourceOfTruthChip';
+import type { Country } from '@/types/country';
+import { TaxVisitStore } from '@/services/TaxVisitStore';
+import { buildTaxAuditReport, reportCsv, pdfReportText } from '@/utils/taxAuditReport';
 
-interface TaxResidencyReportsProps {
-  countries: Country[];
+function download(content: BlobPart, type: string, name: string) {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  // Give the browser time to start reading before reclaiming the object URL.
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-
-const TaxResidencyReports: React.FC<TaxResidencyReportsProps> = ({ countries }) => {
-  const { toast } = useToast();
-
-  const handleGenerateReport = (reportType: string) => {
-    toast({
-      title: "Generating Report",
-      description: `Your ${reportType} is being prepared. This will be available soon.`,
-    });
-  };
-
-  const handleExportData = (format: 'csv' | 'xlsx' | 'json') => {
-    // Prepare data for export
-    const exportData = countries.map(country => ({
-      Country: country.name,
-      Code: country.code,
-      'Days Spent': country.daysSpent,
-      'Yearly Days': country.yearlyDaysSpent,
-      'Day Limit': country.dayLimit,
-      'Total Entries': country.totalEntries,
-      'Last Entry': country.lastEntry || 'N/A',
-      Status: country.daysSpent >= country.dayLimit ? 'Tax Resident' : 
-              country.daysSpent >= country.dayLimit * 0.8 ? 'Warning' : 'Safe'
-    }));
-
-    if (format === 'json') {
-      const dataStr = JSON.stringify(exportData, null, 2);
-      const dataBlob = new Blob([dataStr], { type: 'application/json' });
-      const url = URL.createObjectURL(dataBlob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `tax-residency-data-${new Date().toISOString().split('T')[0]}.json`;
-      link.click();
-      URL.revokeObjectURL(url);
-    } else if (format === 'csv') {
-      const headers = Object.keys(exportData[0] || {});
-      const csv = [
-        headers.join(','),
-        ...exportData.map(row => 
-          headers.map(header => `"${row[header as keyof typeof row]}"`).join(',')
-        )
-      ].join('\n');
-      
-      const dataBlob = new Blob([csv], { type: 'text/csv' });
-      const url = URL.createObjectURL(dataBlob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `tax-residency-data-${new Date().toISOString().split('T')[0]}.csv`;
-      link.click();
-      URL.revokeObjectURL(url);
-    }
-
-    toast({
-      title: "Data Exported",
-      description: `Your data has been exported as ${format.toUpperCase()}.`,
-    });
-  };
-
-  return (
-    <div className="space-y-6">
-      {/* Export Section */}
-      <Card className="border-primary/20">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Download className="h-5 w-5" />
-            Export Your Data
-          </CardTitle>
-          <CardDescription>
-            Download your tax residency data for use with accounting software or advisors
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <Button 
-              variant="outline" 
-              className="w-full"
-              onClick={() => handleExportData('csv')}
-            >
-              <Download className="mr-2 h-4 w-4" />
-              Export CSV
-            </Button>
-            <Button 
-              variant="outline" 
-              className="w-full"
-              onClick={() => handleExportData('xlsx')}
-            >
-              <Download className="mr-2 h-4 w-4" />
-              Export Excel
-            </Button>
-            <Button 
-              variant="outline" 
-              className="w-full"
-              onClick={() => handleExportData('json')}
-            >
-              <Download className="mr-2 h-4 w-4" />
-              Export JSON
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Professional Reports */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Annual Residency Report */}
-        <Card className="hover:shadow-lg transition-shadow">
-          <CardHeader>
-            <div className="flex items-start justify-between">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-primary/10 rounded-lg">
-                  <Calendar className="h-6 w-6 text-primary" />
-                </div>
-                <div>
-                  <CardTitle className="text-xl">Annual Residency Report</CardTitle>
-                  <CardDescription className="mt-1">
-                    Complete breakdown by tax year
-                  </CardDescription>
-                </div>
-              </div>
-              <Badge variant="secondary">
-                <FileCheck className="mr-1 h-3 w-3" />
-                Verified
-              </Badge>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="text-sm text-muted-foreground space-y-2">
-              <p>✓ Day-by-day location timeline</p>
-              <p>✓ Country-by-country breakdown</p>
-              <p>✓ Supporting documentation references</p>
-              <p>✓ Government source citations</p>
-              <p>✓ Compliance status summary</p>
-            </div>
-            <Button 
-              className="w-full gradient-trust border-none"
-              onClick={() => handleGenerateReport('Annual Residency Report')}
-            >
-              <FileText className="mr-2 h-4 w-4" />
-              Generate Report
-            </Button>
-          </CardContent>
-        </Card>
-
-        {/* Tax Advisor Summary */}
-        <Card className="hover:shadow-lg transition-shadow">
-          <CardHeader>
-            <div className="flex items-start justify-between">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-primary/10 rounded-lg">
-                  <BarChart className="h-6 w-6 text-primary" />
-                </div>
-                <div>
-                  <CardTitle className="text-xl">Tax Advisor Summary</CardTitle>
-                  <CardDescription className="mt-1">
-                    Executive overview for professionals
-                  </CardDescription>
-                </div>
-              </div>
-              <Badge variant="secondary">
-                <FileCheck className="mr-1 h-3 w-3" />
-                Verified
-              </Badge>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="text-sm text-muted-foreground space-y-2">
-              <p>✓ Current tax residency status</p>
-              <p>✓ Key dates and thresholds</p>
-              <p>✓ Compliance risk assessment</p>
-              <p>✓ Tie-breaker rule analysis</p>
-              <p>✓ Recommended next steps</p>
-            </div>
-            <Button 
-              className="w-full gradient-trust border-none"
-              onClick={() => handleGenerateReport('Tax Advisor Summary')}
-            >
-              <FileText className="mr-2 h-4 w-4" />
-              Generate Summary
-            </Button>
-          </CardContent>
-        </Card>
-
-        {/* Audit Defense Package */}
-        <Card className="hover:shadow-lg transition-shadow border-primary/20">
-          <CardHeader>
-            <div className="flex items-start justify-between">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-primary/10 rounded-lg">
-                  <Shield className="h-6 w-6 text-primary" />
-                </div>
-                <div>
-                  <CardTitle className="text-xl">Audit Defense Package</CardTitle>
-                  <CardDescription className="mt-1">
-                    Complete evidence for tax authorities
-                  </CardDescription>
-                </div>
-              </div>
-              <Badge variant="secondary" className="bg-warning/10 text-warning border-warning/30">
-                Premium
-              </Badge>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="text-sm text-muted-foreground space-y-2">
-              <p>✓ Complete presence timeline</p>
-              <p>✓ Travel document verification</p>
-              <p>✓ Accommodation proof compilation</p>
-              <p>✓ Financial transaction records</p>
-              <p>✓ Legal opinion template</p>
-            </div>
-            <Button 
-              className="w-full gradient-trust border-none"
-              onClick={() => handleGenerateReport('Audit Defense Package')}
-            >
-              <Shield className="mr-2 h-4 w-4" />
-              Generate Package
-            </Button>
-          </CardContent>
-        </Card>
-
-        {/* Quarterly Compliance Report */}
-        <Card className="hover:shadow-lg transition-shadow">
-          <CardHeader>
-            <div className="flex items-start justify-between">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-primary/10 rounded-lg">
-                  <FileText className="h-6 w-6 text-primary" />
-                </div>
-                <div>
-                  <CardTitle className="text-xl">Quarterly Review</CardTitle>
-                  <CardDescription className="mt-1">
-                    Regular compliance monitoring
-                  </CardDescription>
-                </div>
-              </div>
-              <Badge variant="secondary">
-                <FileCheck className="mr-1 h-3 w-3" />
-                Verified
-              </Badge>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="text-sm text-muted-foreground space-y-2">
-              <p>✓ Quarter-by-quarter analysis</p>
-              <p>✓ Threshold progress tracking</p>
-              <p>✓ Upcoming risk alerts</p>
-              <p>✓ Compliance recommendations</p>
-              <p>✓ Travel planning suggestions</p>
-            </div>
-            <Button 
-              className="w-full gradient-trust border-none"
-              onClick={() => handleGenerateReport('Quarterly Review')}
-            >
-              <FileText className="mr-2 h-4 w-4" />
-              Generate Review
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Data Verification Statement */}
-      <Card className="bg-success/5 border-success/20">
-        <CardContent className="pt-6">
-          <div className="flex items-start gap-4">
-            <Shield className="h-8 w-8 text-success flex-shrink-0" />
-            <div className="space-y-2">
-              <h3 className="font-semibold text-lg">Government-Verified Data Sources</h3>
-              <p className="text-sm text-muted-foreground">
-                All tax residency calculations are based on official government publications and bilateral tax treaties. 
-                Every report includes direct links to the source material used, ensuring full transparency and auditability.
-              </p>
-              <div className="flex flex-wrap gap-2 mt-3">
-                <Badge variant="outline" className="text-xs">IRS.gov</Badge>
-                <Badge variant="outline" className="text-xs">HMRC.gov.uk</Badge>
-                <Badge variant="outline" className="text-xs">CRA.gc.ca</Badge>
-                <Badge variant="outline" className="text-xs">ATO.gov.au</Badge>
-                <Badge variant="outline" className="text-xs">OECD Tax Treaties</Badge>
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Professional Network */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Share with Your Professional Network</CardTitle>
-          <CardDescription>
-            Grant secure, read-only access to your tax advisor or accountant
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            <div className="p-4 border rounded-lg bg-muted/50">
-              <h4 className="font-semibold mb-2">Coming Soon: Professional Portal</h4>
-              <p className="text-sm text-muted-foreground mb-3">
-                A secure web portal where your advisors can view your tax residency data, 
-                add notes, and collaborate with you on compliance planning.
-              </p>
-              <Badge variant="outline">In Development</Badge>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
-  );
-};
-
-export default TaxResidencyReports;
+export default function TaxResidencyReports({ countries }: { countries: Country[] }) {
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  async function exportReport(format: 'pdf' | 'csv' | 'xlsx' | 'json') {
+    setBusy(true);
+    try {
+      const report = buildTaxAuditReport(countries, await TaxVisitStore.read());
+      const filename = `supernomad-tax-evidence-${report.generatedAt.slice(0, 10)}`;
+      if (format === 'json') download(JSON.stringify(report, null, 2), 'application/json', `${filename}.json`);
+      if (format === 'csv') download(reportCsv(report), 'text/csv;charset=utf-8', `${filename}.csv`);
+      if (format === 'xlsx') {
+        const XLSX = await import('xlsx');
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet([{ title: report.title, generatedAt: report.generatedAt, limitations: report.limitation }]), 'Read first');
+        XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(report.countries), 'Day counts and sources');
+        XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(report.visits), 'Recorded visits');
+        XLSX.writeFile(workbook, `${filename}.xlsx`);
+      }
+      if (format === 'pdf') {
+        const { jsPDF } = await import('jspdf');
+        const doc = new jsPDF();
+        let y = 20;
+        const line = (text: string, size = 10) => {
+          doc.setFontSize(size);
+          const wrapped: string[] = doc.splitTextToSize(pdfReportText(text), 170);
+          for (const value of wrapped) {
+            if (y > 275) { doc.addPage(); y = 20; }
+            doc.text(value, 20, y);
+            y += size > 10 ? 8 : 5;
+          }
+          y += 3;
+        };
+        line(report.title, 16);
+        line(`Generated ${new Date(report.generatedAt).toUTCString()}`);
+        line(report.limitation);
+        if (!report.countries.length && !report.visits.length) line('No recorded data yet. No residency or day-count conclusion is possible.');
+        for (const row of report.countries) {
+          line(`${row.country} (${row.code})`, 12);
+          line(`Dashboard recorded days: ${row.recordedDashboardDays ?? 'not recorded'}; actual visit days: ${row.actualVisitDays ?? 'not calculated'}`);
+          line(row.dayCountIndicator);
+          line(`Source: ${row.source}; reviewed: ${row.sourceReviewed || 'not recorded'}`);
+          line(row.warnings);
+        }
+        line('Recorded visits - provenance retained', 12);
+        for (const visit of report.visits) line(`${visit.id} | ${visit.countryCode} | ${visit.arrival} to ${visit.departure} | ${visit.provenance} | booking: ${visit.bookingId || 'none'}`);
+        doc.save(`${filename}.pdf`);
+      }
+      setMessage(`Downloaded ${format.toUpperCase()}. Review source dates and limitations before relying on the report.`);
+    } catch { setMessage('Export failed. No report was generated; please retry.'); }
+    finally { setBusy(false); }
+  }
+  return <div className="space-y-4"><SourceOfTruthChip domain="tax" /><Card><CardHeader><CardTitle>Tax day evidence report</CardTitle><CardDescription>Your recorded country totals and visit records, with dated official-source links. No AI calls or uploads.</CardDescription></CardHeader><CardContent className="space-y-4">
+    <p className="text-sm text-muted-foreground">This is an evidence summary for review, not a certified tax-residency decision or legal opinion. Actual visits and demo plans are labeled separately. Border stamps, accommodation proof and financial evidence are not invented or automatically verified.</p>
+    <div className="grid gap-2 sm:grid-cols-2">{(['pdf', 'csv', 'xlsx', 'json'] as const).map(format => <Button key={format} variant="outline" disabled={busy} onClick={() => exportReport(format)}>{format === 'pdf' ? 'Download Tax Audit PDF' : format === 'xlsx' ? 'Export Excel' : `Export ${format.toUpperCase()}`}</Button>)}</div>
+    {message && <p role="status" className="text-sm">{message}</p>}
+  </CardContent></Card></div>;
+}

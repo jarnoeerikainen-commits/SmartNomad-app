@@ -109,3 +109,17 @@
 - [x] Remove seeded upcoming trips and show only user-approved demo flight or hotel records.
 - [x] Persist completed demo booking details safely and open the full record from Next Trip.
 - [x] Verify flight and hotel completion, reload persistence, empty state, mobile layout, tests, lint, and build.
+
+## Cost-conscious Concierge, tax and sports review
+- [x] Preserve low-cost model and remove unsolicited extra AI follow-up/evaluator/co-pilot calls; scope context to requests.
+- [x] Correct tax counting boundaries and add country-rule visit review with separate actual/demo records.
+- [x] Connect Next Trip to tax-impact review and preserve encrypted local records.
+- [x] Replace placeholder reports with truthful PDF/CSV/Excel/JSON downloads.
+- [x] Improve on-demand sports venue guidance while keeping all introductions paused.
+- [x] Run 183 regression tests, independent review and fixes, desktop/mobile tax/download/voice checks and deploy Concierge.
+- [ ] Paid Astra escalation: owner approved a 15-credit daily maximum; remains blocked until enforceable daily spending controls are available.
+- [ ] Enforce the owner’s maximum 15 running credits per day: no existing daily project blocking limit was found; no update was made and premium analysis remains disabled.
+
+- [ ] Optional persisted-memory/proof services: verify authenticated account behavior beyond the anonymous demo test.
+
+- [ ] Confirm the post-change daily running-credit trend after comparable traffic and billing ingestion; no exact savings or 15-credit blocking guarantee yet.

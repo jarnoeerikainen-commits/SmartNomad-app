@@ -270,7 +270,7 @@ export const TAX_RESIDENCY_RULES: Record<string, TaxResidencyRule> = {
 };
 
 export function getTaxRule(countryCode: string): TaxResidencyRule | null {
-  return TAX_RESIDENCY_RULES[countryCode.toUpperCase()] ?? null;
+  return TAX_RESIDENCY_RULES[countryCode.toUpperCase() === 'GB' ? 'UK' : countryCode.toUpperCase()] ?? null;
 }
 
 export function isSourceStale(rule: TaxResidencyRule, maxAgeDays = 180): boolean {

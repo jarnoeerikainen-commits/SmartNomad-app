@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { TaxVisitReview } from '@/components/TaxVisitReview';
 import { format } from 'date-fns';
 import { ArrowRight, CheckCircle2, Hotel, Plane, Scale, ShieldAlert } from 'lucide-react';
 import { Country } from '@/types/country';
@@ -65,7 +66,7 @@ const BriefingCard: React.FC<BriefingCardProps> = ({ icon: Icon, title, headline
 };
 
 const money = (amount: number, currency: string) => `${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`;
-const dateLabel = (value: string) => format(new Date(value), 'd MMM yyyy');
+const dateLabel = (value: string) => Number.isNaN(new Date(value).getTime()) ? 'Date unavailable' : format(new Date(value), 'd MMM yyyy');
 
 const BookingDossier = ({ booking, relatedBookings, rides, open, onOpenChange }: { booking: StoredDemoBooking | null; relatedBookings: StoredDemoBooking[]; rides: StoredDemoRide[]; open: boolean; onOpenChange: (open: boolean) => void }) => {
   if (!booking) return null;
@@ -108,6 +109,7 @@ const BookingDossier = ({ booking, relatedBookings, rides, open, onOpenChange }:
             <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Approval and payment</p><p className="mt-1 font-semibold">Approval recorded</p><p className="text-xs">{payment.fundingLabel} · {payment.rail}</p><p className="mt-1 text-[10px] text-muted-foreground">No card charged and no funds moved</p></div>
           </section>
           <section className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-xs"><p className="font-semibold">Status</p><p className="mt-1">Reconciliation {order.reconciliationStatus} · payment simulated · no ticket or room issued</p><p className="mt-2 text-muted-foreground">{order.cancellationTerms}</p></section>
+          <TaxVisitReview key={booking.id} booking={booking} />
           <section className="rounded-lg border p-3 text-xs"><p className="font-semibold">Airport transfers</p><p className="mt-1">Departure: {booking.transfers?.departure || 'not reviewed'} · Arrival: {booking.transfers?.arrival || 'not reviewed'}</p><p className="mt-1 text-muted-foreground">Transfer selections are separate from the flight or hotel simulation.</p></section>
           {relatedBookings.length > 0 && <section><h3 className="mb-2 text-xs font-semibold uppercase text-muted-foreground">Hotels and related bookings</h3><div className="space-y-2">{relatedBookings.map((related) => <div key={related.id} className="rounded-lg border p-3 text-xs"><div className="flex items-center justify-between gap-3"><p className="font-semibold">{related.result.order.itinerary.carrierOrProperty}</p><Badge variant="outline">SIMULATED</Badge></div><p>{related.result.order.itinerary.serviceOrRoom} · {dateLabel(related.result.order.itinerary.departureLocal)}–{dateLabel(related.result.order.itinerary.arrivalLocal)}</p><p className="mt-1 text-muted-foreground">{money(related.result.order.amount, related.result.order.currency)} · no room reserved</p></div>)}</div></section>}
           {rides.length > 0 && <section><h3 className="mb-2 text-xs font-semibold uppercase text-muted-foreground">Taxi and airport rides</h3><div className="space-y-2">{rides.map((ride) => <div key={ride.id} className="rounded-lg border p-3 text-xs"><div className="flex items-center justify-between gap-3"><p className="font-semibold">{ride.quote.supplier} · {ride.quote.vehicleName}</p><Badge variant="outline">DEMO · NOT BOOKED</Badge></div><p>{ride.pickup} → {ride.dropoff}</p><p className="mt-1 text-muted-foreground">{money(ride.booking.pricePaid || ride.quote.priceHigh, 'USD')} · no driver, charge, or reservation</p></div>)}</div></section>}
@@ -150,16 +152,16 @@ const MorningBriefing: React.FC<MorningBriefingProps> = ({ countries, onNavigate
     ? `${dateLabel(nextBooking.result.order.itinerary.departureLocal)} · ${nextBooking.result.order.itinerary.carrierOrProperty} · ${money(nextBooking.result.order.amount, nextBooking.result.order.currency)}`
     : 'Approved demo flights and hotels will appear here.';
 
-  const currentYear = new Date().getFullYear();
-  const daysThisYear = countries.reduce((sum, country) => sum + (country.yearlyDaysSpent || 0), 0);
-  const remainingTax = Math.max(0, 183 - daysThisYear);
-  const taxTone: Tone = daysThisYear >= 183 ? 'alert' : daysThisYear >= 146 ? 'warn' : 'ok';
-  const taxDetail = taxTone === 'alert' ? `Tax residency threshold reached in ${currentYear}.` : `${remainingTax} days of headroom this year.`;
+  // Country counts are independent: adding them cannot establish residence.
+  const mostTracked = [...countries].sort((a, b) => (b.yearlyDaysSpent || 0) - (a.yearlyDaysSpent || 0))[0];
+  const taxHeadline = mostTracked ? `${mostTracked.name}: ${mostTracked.yearlyDaysSpent || 0} recorded days` : '0 recorded days';
+  const taxDetail = 'Review each country separately. Recorded days are not a tax-residency decision.';
+  const taxTone: Tone = 'warn';
 
   return (
     <section aria-label="Home status" className="grid grid-cols-1 gap-3 md:grid-cols-3">
       <BriefingCard icon={nextBooking?.bookingType === 'hotel' ? Hotel : Plane} title="Next Trip" headline={tripHeadline} detail={tripDetail} tone="ok" cta={nextBooking ? 'Open full details' : 'Plan with Concierge'} onClick={() => nextBooking ? setDossierOpen(true) : onNavigate('ai-planner')} />
-      <BriefingCard icon={Scale} title="Tax Days" headline={`${daysThisYear} / 183`} detail={taxDetail} tone={taxTone} cta="Open Tax Hub" onClick={() => onNavigate('tax-residency')} />
+      <BriefingCard icon={Scale} title="Tax Days" headline={taxHeadline} detail={taxDetail} tone={taxTone} cta="Open Tax Hub" onClick={() => onNavigate('tax-residency')} />
       <BriefingCard icon={ShieldAlert} title="Travel Advisories" headline="Review sourced updates" detail="Open official advisories and named-source travel information for your location." tone="warn" cta="Open Travel Advisories" onClick={() => onNavigate('threats')} />
       <BookingDossier booking={nextBooking} relatedBookings={relatedBookings} rides={relatedRides} open={dossierOpen} onOpenChange={setDossierOpen} />
     </section>

@@ -26,6 +26,7 @@ export interface DayCountResult {
   daysCounted: number;
   thresholdDays: number;
   windowDescription: string;
+  /** Day-count indicator only; other residence tests and exemptions still apply. */
   isResident: boolean;
   isOverThreshold: boolean;
   daysRemaining: number;
@@ -41,12 +42,14 @@ export interface DayCountResult {
 const MS_PER_DAY = 86_400_000;
 
 function toDateOnly(iso: string): Date {
-  // Always anchor to UTC midnight so timezone shifts don't move days.
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) {
-    throw new RangeError(`Invalid date: ${iso}`);
-  }
-  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+  // Preserve the supplied local civil date, not the timestamp's UTC conversion.
+  const match = /^(\d{4})-(\d{2})-(\d{2})(?:T.*)?$/.exec(iso);
+  if (!match) throw new RangeError(`Invalid date: ${iso}`);
+  const [year, month, day] = match.slice(1).map(Number);
+  const d = new Date(Date.UTC(year, month - 1, day));
+  if (d.getUTCFullYear() !== year || d.getUTCMonth() !== month - 1 || d.getUTCDate() !== day ||
+      (iso.includes('T') && Number.isNaN(new Date(iso).getTime()))) throw new RangeError(`Invalid date: ${iso}`);
+  return d;
 }
 
 function daysBetween(a: Date, b: Date): number {
@@ -61,7 +64,10 @@ export function daysForTrip(trip: Trip, rule: TaxResidencyRule): number {
   const arr = toDateOnly(trip.arrival);
   const dep = toDateOnly(trip.departure);
   if (dep < arr) return 0;
-  if (trip.exceptional) return 0; // exceptional circumstances excluded per most SRT-style rules
+  if (trip.exceptional) {
+    if (rule.countryCode !== 'GB') throw new Error('Exceptional-day exclusion needs jurisdiction-specific professional review.');
+    return Math.max(0, daysForTrip({ ...trip, exceptional: false }, rule) - 60);
+  }
 
   const total = daysBetween(arr, dep) + 1; // inclusive
   if (total <= 0) return 0;
@@ -73,7 +79,7 @@ export function daysForTrip(trip: Trip, rule: TaxResidencyRule): number {
     case 'midnight-rule':
       // Present at midnight = a day. The day of departure you are NOT
       // present at midnight in the country, so exclude departure.
-      return Math.max(0, total - (rule.countDeparture ? 0 : 1) - (rule.countArrival ? 0 : 1));
+      return Math.max(0, total - 1);
     case 'arrival-excluded':
       return Math.max(0, total - 1);
     case 'departure-excluded':
@@ -114,7 +120,7 @@ export function calculateTaxDays(
 
   // Filter trips to the country and to the relevant window.
   const countryTrips = trips.filter(
-    (t) => t.countryCode.toUpperCase() === rule.countryCode.toUpperCase(),
+    (t) => getTaxRule(t.countryCode)?.countryCode === rule.countryCode,
   );
 
   const asOfUtc = toDateOnly(asOf.toISOString());
@@ -142,46 +148,37 @@ export function calculateTaxDays(
     windowDescription = `Income year 1 Jul ${y} – 30 Jun ${y + 1}`;
   }
 
-  let daysCounted = 0;
+  // Form a union of counted civil days BEFORE clipping to a window. Clipping a
+  // midnight-rule trip first would incorrectly drop a still-present as-of day.
+  const counted = new Set<number>();
+  const exceptional = new Set<number>();
   for (const trip of countryTrips) {
-    // Clip trip to window
-    const arr = toDateOnly(trip.arrival);
-    const dep = toDateOnly(trip.departure);
-    if (dep < windowStart || arr > asOfUtc) continue;
-    const clippedArr = arr < windowStart ? windowStart : arr;
-    const clippedDep = dep > asOfUtc ? asOfUtc : dep;
-    daysCounted += daysForTrip(
-      { ...trip, arrival: clippedArr.toISOString(), departure: clippedDep.toISOString() },
-      rule,
-    );
+    const arr = toDateOnly(trip.arrival).getTime();
+    const dep = toDateOnly(trip.departure).getTime();
+    if (dep < arr) throw new RangeError('Departure must not precede arrival.');
+    if (trip.exceptional && rule.countryCode !== 'GB') throw new Error('Exceptional-day exclusion needs professional review.');
+    let first = arr;
+    let last = dep;
+    if (rule.partialDayRule === 'midnight-rule' || rule.partialDayRule === 'departure-excluded') last -= MS_PER_DAY;
+    if (rule.partialDayRule === 'arrival-excluded') first += MS_PER_DAY;
+    if (rule.partialDayRule === 'twenty-four-hour') throw new Error('Exact arrival/departure times required for 24-hour rules.');
+    // Bound iteration to the current reporting window plus SPT lookback.
+    const earliest = rule.hasSubstantialPresence ? Date.UTC(asOfUtc.getUTCFullYear() - 2, 0, 1) : windowStart.getTime();
+    for (let day = Math.max(first, earliest); day <= Math.min(last, asOfUtc.getTime()); day += MS_PER_DAY) {
+      counted.add(day);
+      if (trip.exceptional) exceptional.add(day);
+    }
   }
-
+  if (exceptional.size) {
+    warnings.push('UK exceptional circumstances require evidence; at most 60 days excluded in this tax year. Other SRT tests may still count them.');
+    [...exceptional].sort((a, b) => a - b).filter(day => day >= windowStart.getTime()).slice(0, 60).forEach(day => counted.delete(day));
+  }
+  const daysCounted = [...counted].filter(day => day >= windowStart.getTime()).length;
   // Substantial Presence Test (US)
   let sptWeighted: number | undefined;
   if (rule.hasSubstantialPresence && rule.spt) {
     const yr = asOfUtc.getUTCFullYear();
-    const dayInYear = (y: number) =>
-      countryTrips
-        .filter((t) => {
-          const a = toDateOnly(t.arrival);
-          const d = toDateOnly(t.departure);
-          return a.getUTCFullYear() <= y && d.getUTCFullYear() >= y;
-        })
-        .reduce((sum, t) => {
-          const yStart = new Date(Date.UTC(y, 0, 1));
-          const yEnd = new Date(Date.UTC(y, 11, 31));
-          const a = toDateOnly(t.arrival);
-          const d = toDateOnly(t.departure);
-          return sum + daysForTrip(
-            {
-              ...t,
-              arrival: (a < yStart ? yStart : a).toISOString(),
-              departure: (d > yEnd ? yEnd : d).toISOString(),
-            },
-            rule,
-          );
-        }, 0);
-
+    const dayInYear = (y: number) => [...counted].filter(day => new Date(day).getUTCFullYear() === y).length;
     const cur = dayInYear(yr);
     const prior = dayInYear(yr - 1);
     const pp = dayInYear(yr - 2);
@@ -192,7 +189,8 @@ export function calculateTaxDays(
   }
 
   const effective = sptWeighted ?? daysCounted;
-  const isOver = effective >= rule.threshold;
+  const isOver = effective >= rule.threshold && (!rule.hasSubstantialPresence || daysCounted >= 31);
+  warnings.push('Day counts alone do not determine tax residency. Home, ties, treaties, exemptions and other legal tests require review.');
 
   return {
     countryCode: rule.countryCode,

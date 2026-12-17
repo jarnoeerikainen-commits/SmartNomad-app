@@ -283,13 +283,13 @@ const AppLayout: React.FC<AppLayoutProps> = ({
     switch (bottomNavTab) {
       case 'concierge':
         if (isMobile) return null;
-        return <HomeSection countries={countries} onNavigate={(section) => setActiveSection(safeSectionDuringSocialPause(section))} />;
+        return <HomeSection countries={countries} onNavigate={handleSectionChange} />;
       case 'home':
         return (
           <div className="space-y-6">
             <HomeSection 
               countries={countries}
-              onNavigate={(section) => setActiveSection(safeSectionDuringSocialPause(section))}
+              onNavigate={handleSectionChange}
             />
           </div>
         );

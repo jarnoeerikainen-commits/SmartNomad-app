@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildConciergeActionRequest, matchConciergeChoice, safeActionUrl } from '../conciergeActions';
+import { conciergeInternalSection, buildConciergeActionRequest, matchConciergeChoice, safeActionUrl } from '../conciergeActions';
 import type { ActionChip } from '@/components/chat/ActionChips';
 import { sanitizeSpeechText } from '@/hooks/voice/speechText';
 
@@ -36,5 +36,14 @@ describe('Concierge choice actions', () => {
     const speech = sanitizeSpeechText('Ready. [[CHIPS: Find return flights|flight|secret-ref;; Compare hotels|hotel|hotel-ref]]');
     expect(speech).toContain('Find return flights; Compare hotels');
     expect(speech).not.toMatch(/CHIPS|secret-ref|hotel-ref/);
+  });
+});
+describe('internal Concierge links', () => {
+  it('routes known tax requests inside the app and rejects imaginary pages', () => {
+    expect(conciergeInternalSection('https://supernomad.app/tax-hub')).toBe('tax-residency');
+    expect(safeActionUrl('https://supernomad.app/city-services/dubai/tennis')).toBeUndefined();
+    expect(safeActionUrl('https://supernomad.app/tax-hub')).toBeUndefined();
+    expect(safeActionUrl('https://supernomad.app/app')).toBe('https://supernomad.app/app');
+    expect(conciergeInternalSection('https://evil.example/tax-hub')).toBeUndefined();
   });
 });

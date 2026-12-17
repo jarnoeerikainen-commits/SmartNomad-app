@@ -1,16 +1,17 @@
+import type {} from "../_shared/ai-gateway/models.d.ts";
+import { streamChatCompletion, GatewayError } from "npm:@lovable.dev/ai-gateway@0.3.6";
+import { isSportsVenueRequest, sportsVenueReply, activeConciergeRequest, venueCityForRequest, conciergeRequestScope, selectPlatformKnowledge, CONCIERGE_VERIFIED_GUIDANCE } from "../_shared/conciergeRequestPolicy.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { getCountryBriefing, getRegionalContext, getSeasonInfo } from "./countryKnowledge.ts";
 import { withTruthProtocol } from "../_shared/antiHallucination.ts";
 import { getTrendPack, renderTrendPackForPrompt } from "../_shared/trendPack.ts";
-import { getSchoolHolidayPack, renderRelevantHolidaysForPrompt, renderGlobalAwarenessForPrompt } from "../_shared/schoolHolidays.ts";
+import { getSchoolHolidayPack, renderRelevantHolidaysForPrompt } from "../_shared/schoolHolidays.ts";
 import { getCuratedVenuesForCity, renderVenuesForPrompt } from "../_shared/curatedVenues.ts";
 import { VISA_IMMIGRATION_PROTOCOL } from "../_shared/visaImmigrationProtocol.ts";
 import { CONCIERGE_REPLY_PROTOCOL } from "../_shared/conciergeReplyProtocol.ts";
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
-};
+import { corsHeaders as sdkCorsHeaders } from "npm:@supabase/supabase-js@2.120.1/cors";
+const corsHeaders = { ...sdkCorsHeaders, "Access-Control-Allow-Headers": `${sdkCorsHeaders["Access-Control-Allow-Headers"]}, x-device-id` };
 
 // ═══════════════════════════════════════════════════════════
 // SUPERNOMAD KNOWLEDGE BASE — All platform data for the AI
@@ -321,7 +322,7 @@ type ConciergeControl = {
   can_write_to_user_surfaces?: boolean;
 };
 
-function buildSystemPrompt(currentDateTime: string, userContext?: ConciergeContext): string {
+function buildSystemPrompt(currentDateTime: string, userContext?: ConciergeContext, latestUser = ''): string {
   const now = new Date();
   const month = now.getUTCMonth() + 1;
   const hour = now.getUTCHours();
@@ -516,7 +517,7 @@ ${userContext?.threatIntelligence || 'No active threat data available.'}
 - NEVER normalize travel to active war zones — be a caring friend who wants them safe but respects their decision
 - Your tone should be like a friend saying "Hey, I'll help you but I really need you to know this first..."
 
-${PLATFORM_KNOWLEDGE}
+${selectPlatformKnowledge(PLATFORM_KNOWLEDGE, latestUser)}
 
 
 
@@ -1161,7 +1162,7 @@ const MAX_MESSAGE_LENGTH = 5000;
 const MAX_MESSAGES = 50;
 const MAX_STRING = 200;
 
-function validateMessages(messages: unknown): { role: string; content: string }[] {
+function validateMessages(messages: unknown): { role: 'user' | 'assistant'; content: string }[] {
   if (!Array.isArray(messages)) throw new Error('messages must be an array');
   if (messages.length > MAX_MESSAGES) throw new Error(`Maximum ${MAX_MESSAGES} messages allowed`);
   return messages.map((message: unknown, i: number) => {
@@ -1169,7 +1170,7 @@ function validateMessages(messages: unknown): { role: string; content: string }[
     const m = message as Record<string, unknown>;
     if (typeof m.content !== 'string') throw new Error(`Invalid message at index ${i}`);
     if (m.content.length > MAX_MESSAGE_LENGTH) throw new Error(`Message ${i} exceeds ${MAX_MESSAGE_LENGTH} chars`);
-    const role = typeof m.role === 'string' && ['user', 'assistant', 'system'].includes(m.role) ? m.role : 'user';
+    const role: 'user' | 'assistant' = m.role === 'assistant' ? 'assistant' : 'user';
     return { role, content: m.content.slice(0, MAX_MESSAGE_LENGTH) };
   });
 }
@@ -1215,6 +1216,11 @@ function sanitizeContext(ctx: unknown): ConciergeContext | undefined {
     conciergePreferences,
     cultural: (c.cultural && typeof c.cultural === 'object') ? c.cultural as CulturalContext : undefined,
     lifestyle: sanitizeString(c.lifestyle, 100),
+    travelStart: sanitizeString(c.travelStart, 10),
+    travelEnd: sanitizeString(c.travelEnd, 10),
+    destinationCountryCode: sanitizeString(c.destinationCountryCode, 2),
+    originCountryCode: sanitizeString(c.originCountryCode, 2),
+    destinationCity: sanitizeString(c.destinationCity),
   };
 }
 
@@ -1254,78 +1260,50 @@ serve(async (req) => {
     const startTime = Date.now();
     console.log("Travel assistant request received", { reasoning: 'pending', messageCount: messages.length });
 
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    if (!LOVABLE_API_KEY) {
-      throw new Error("Service configuration error");
-    }
-
     const now = new Date();
     const currentDateTime = now.toLocaleString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short', timeZone: 'UTC' });
 
-    const baseSystemPrompt = buildSystemPrompt(currentDateTime, userContext);
-    const trendPack = await getTrendPack();
-    const trendSection = renderTrendPackForPrompt(trendPack, (body.language as string) || 'en');
+    const latestUser = [...messages].reverse().find(m => m.role === 'user')?.content || '';
+    const activeRequest = activeConciergeRequest(messages);
+    const scope = conciergeRequestScope(activeRequest);
+    const baseSystemPrompt = buildSystemPrompt(currentDateTime, userContext, activeRequest);
+    const trendPack = scope.travel ? await getTrendPack() : null;
+    const trendSection = trendPack ? renderTrendPackForPrompt(trendPack, (body.language as string) || 'en') : '';
 
     // School holiday awareness — silent unless user's plan is affected.
-    const holidayPack = await getSchoolHolidayPack();
+    const holidayPack = scope.travel ? await getSchoolHolidayPack() : null;
     const ctx: ConciergeContext = userContext || {};
     const tripStart = typeof ctx.travelStart === 'string' ? ctx.travelStart : (typeof ctx.tripStart === 'string' ? ctx.tripStart : undefined);
     const tripEnd = typeof ctx.travelEnd === 'string' ? ctx.travelEnd : (typeof ctx.tripEnd === 'string' ? ctx.tripEnd : undefined);
     const destCC = typeof ctx.destinationCountryCode === 'string' ? ctx.destinationCountryCode : (typeof ctx.countryCode === 'string' ? ctx.countryCode : undefined);
     const originCC = typeof ctx.originCountryCode === 'string' ? ctx.originCountryCode : (typeof ctx.userCountryCode === 'string' ? ctx.userCountryCode : undefined);
-    const holidaySection = (tripStart && tripEnd)
+    const holidaySection = (holidayPack && tripStart && tripEnd && destCC)
       ? renderRelevantHolidaysForPrompt(holidayPack, { destinationCountryCode: destCC, originCountryCode: originCC, travelStart: tripStart, travelEnd: tripEnd })
-      : renderGlobalAwarenessForPrompt(holidayPack);
+      : '';
 
     // Silent curated venue knowledge (concierge-only — never user-visible list)
-    const venueCity = ctx.currentCity || ctx.destinationCity || ctx.city;
-    const venueRows = await getCuratedVenuesForCity(typeof venueCity === 'string' ? venueCity : undefined);
+    const venueCity = venueCityForRequest(activeRequest, typeof ctx.destinationCity === 'string' ? ctx.destinationCity : ctx.currentCity);
+    const venueRows = scope.venues ? await getCuratedVenuesForCity(typeof venueCity === 'string' ? venueCity : undefined) : [];
     const venueSection = renderVenuesForPrompt(venueRows, typeof venueCity === 'string' ? venueCity : undefined);
+    // A stronger model is not a source. Missing sports inventory must fail
+    // closed rather than synthesizing venue ratings, phones or app URLs.
+    if (isSportsVenueRequest(activeRequest)) {
+      const content = sportsVenueReply(activeRequest, venueRows, typeof venueCity === 'string' ? venueCity : undefined);
+      const event = JSON.stringify({ choices: [{ delta: { content } }] });
+      return new Response(`data: ${event}\n\ndata: [DONE]\n\n`, { headers: { ...corsHeaders, 'Content-Type': 'text/event-stream', 'X-SuperNomad-Source': 'local-evidence-guard' } });
+    }
+
 
     const conciergeControlSection = await getConciergeControlPrompt();
-    const systemPrompt = withTruthProtocol(`${baseSystemPrompt}\n\n${CONCIERGE_REPLY_PROTOCOL}\n\n${VISA_IMMIGRATION_PROTOCOL}\n\n${trendSection}${holidaySection ? `\n\n${holidaySection}` : ''}${venueSection ? `\n\n${venueSection}` : ''}${conciergeControlSection}`);
+    const systemPrompt = withTruthProtocol(`${baseSystemPrompt}\n\n${CONCIERGE_REPLY_PROTOCOL}\n\n${VISA_IMMIGRATION_PROTOCOL}\n\n${trendSection}${holidaySection ? `\n\n${holidaySection}` : ''}${venueSection ? `\n\n${venueSection}` : ''}${conciergeControlSection}\n\n${CONCIERGE_VERIFIED_GUIDANCE}`);
 
     const model = 'google/gemini-3-flash-preview';
     console.log(`Calling Lovable AI (model: ${model})`);
 
-    const requestBody = {
-      model,
-      messages: [
-        { role: "system", content: systemPrompt },
-        ...messages,
-      ],
-      stream: true,
-    };
-
-    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${LOVABLE_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(requestBody),
+    const response = await streamChatCompletion({
+      model: 'google/gemini-3-flash-preview',
+      messages: [{ role: 'system', content: systemPrompt }, ...messages],
     });
-
-    if (!response.ok) {
-      if (response.status === 429) {
-        return new Response(
-          JSON.stringify({ error: "Rate limits exceeded, please try again later." }),
-          { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
-      }
-      if (response.status === 402) {
-        return new Response(
-          JSON.stringify({ error: "Payment required, please add funds to your Lovable AI workspace." }),
-          { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
-      }
-      const errorText = await response.text();
-      console.error("AI gateway error:", response.status, errorText);
-      return new Response(
-        JSON.stringify({ error: "AI gateway error" }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
 
     const latencyMs = Date.now() - startTime;
     console.log(`Travel assistant responded (${latencyMs}ms, model: ${model})`);
@@ -1345,18 +1323,19 @@ serve(async (req) => {
           p_device_id: body.deviceId || 'unknown',
           p_function_name: 'travel-assistant',
           p_model: model,
-          p_input_tokens: Math.ceil(JSON.stringify(messages).length / 4),
+          p_input_tokens: Math.ceil((systemPrompt.length + JSON.stringify(messages).length) / 4),
           p_latency_ms: latencyMs,
-          p_reasoning: reasoningEffort,
+          p_reasoning: 'none',
         }),
       }).catch(() => {}); // Fire and forget
     }
 
-    return new Response(response.body, {
+    return response.toResponse({
       headers: { ...corsHeaders, "Content-Type": "text/event-stream" },
     });
   } catch (error) {
-    console.error("Error in travel-assistant function:", error);
+    console.error("Error in travel-assistant function:", error instanceof GatewayError ? { code: error.code, ids: error.ids } : 'application_error');
+    if (error instanceof GatewayError) return new Response(JSON.stringify({ error: 'Concierge unavailable. Your input is preserved; retry only when ready.', code: error.code }), { status: error.httpStatus || 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     return new Response(
       JSON.stringify({ error: "Service unavailable" }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }

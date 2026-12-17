@@ -17,7 +17,7 @@ import { useVoiceConversation } from '@/hooks/useVoiceConversation';
 import BookingCards, { parseBookingBlocks } from '@/components/chat/BookingCards';
 import ActionCards, { parseActionBlocks } from '@/components/chat/ActionCards';
 import ActionChips, { parseActionChips, type ActionChip } from '@/components/chat/ActionChips';
-import { buildConciergeActionRequest, matchConciergeChoice, safeActionUrl } from '@/utils/conciergeActions';
+import { conciergeInternalSection, buildConciergeActionRequest, matchConciergeChoice, safeActionUrl } from '@/utils/conciergeActions';
 import CalendarProposalCards from '@/components/chat/CalendarProposalCards';
 import RideBookingCard, { parseRideBlocks } from '@/components/chat/RideBookingCard';
 import { RideHailingService } from '@/services/RideHailingService';
@@ -38,13 +38,10 @@ import { getIntegrationContextForAI } from '@/services/ConnectorIntegrationServi
 import { parseEscalation } from '@/utils/conciergeEscalation';
 import HumanSupportEscalation from '@/components/concierge/HumanSupportEscalation';
 import { buildConciergeContextBundle, renderContextNarrative } from '@/utils/conciergeContextBuilder';
-import { evaluateAnswer } from '@/utils/conciergeQuality';
-import { recordOutcome } from '@/utils/conciergeFeedback';
 import { buildGreetingParts, type GreetingPart } from '@/utils/conciergeGreetings';
 import DeferredAgeAccess from './auth/DeferredAgeAccess';
 import { useLocation } from '@/contexts/LocationContext';
 import { AdminAgentActivityService } from '@/services/AdminAgentActivityService';
-import { getHermesAssist } from '@/lib/conciergeHermes';
 import { getLifestyleContextForAI } from '@/services/LifestyleConnectorsService';
 
 
@@ -294,97 +291,6 @@ const AITravelAssistant: React.FC<AITravelAssistantProps> = ({
       if (viewport) viewport.scrollTop = 0;
     }
   }, [messages]);
-
-  const triggerFollowUp = async (lastAIResponse: string, lastUserMessage: string) => {
-    const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/travel-assistant`;
-    try {
-      setIsTyping(true);
-      const followUpPrompt = `The user just asked: "${lastUserMessage.slice(0, 200)}" and you answered. Now send ONE short, natural follow-up (max 2 sentences, NO ~~~ delimiters — this is a single message). Either: (a) ask if they need something related (like insurance, eSIM, VPN, transport, etc. from your knowledge base), or (b) share a quick related tip they might not have thought of. Be casual — like a friend still thinking about their question. Don't repeat what you already said. Don't say "by the way" every time — vary your opener.`;
-
-      const resp = await fetch(CHAT_URL, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-        },
-        body: JSON.stringify({
-          messages: [
-            { role: 'user', content: lastUserMessage },
-            { role: 'assistant', content: lastAIResponse },
-            { role: 'user', content: followUpPrompt }
-          ],
-          userContext: {
-            currentCountry: conciergeLocation?.country,
-            currentCity: conciergeLocation?.city,
-            citizenship: isDemoPersona && activePersona ? activePersona.profile.nationality : citizenship,
-            language: currentLanguage,
-            demoPersonaContext: isDemoPersona ? localStorage.getItem('demoAiContext') || undefined : undefined,
-            conciergePreferences: {
-              userName: conciergePrefs.userName || undefined,
-              personalityMode: conciergePrefs.personalityMode,
-              aiName: conciergePrefs.aiName || 'Concierge',
-            },
-            threatIntelligence: dummyThreats
-              .filter(t => t.isActive && (t.severity === 'critical' || t.severity === 'high' || t.severity === 'medium'))
-              .map(t => `[${t.severity.toUpperCase()}] ${t.title} — ${t.location.city}, ${t.location.country}: ${t.description}`)
-              .join('\n') || 'No active threats.',
-          }
-        }),
-      });
-
-      if (!resp.ok || !resp.body) {
-        setIsTyping(false);
-        return;
-      }
-
-      const reader = resp.body.getReader();
-      const decoder = new TextDecoder();
-      let textBuffer = '';
-      let followUpContent = '';
-      const followUpId = (Date.now() + 10).toString();
-
-      setMessages(prev => [...prev, { id: followUpId, content: '', isUser: false, timestamp: new Date() }]);
-
-      let streamDone = false;
-      while (!streamDone) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        textBuffer += decoder.decode(value, { stream: true });
-        let newlineIndex: number;
-        while ((newlineIndex = textBuffer.indexOf('\n')) !== -1) {
-          let line = textBuffer.slice(0, newlineIndex);
-          textBuffer = textBuffer.slice(newlineIndex + 1);
-          if (line.endsWith('\r')) line = line.slice(0, -1);
-          if (line.startsWith(':') || line.trim() === '') continue;
-          if (!line.startsWith('data: ')) continue;
-          const jsonStr = line.slice(6).trim();
-          if (jsonStr === '[DONE]') {
-            streamDone = true;
-            break;
-          }
-          let parsed: unknown;
-          try {
-            parsed = JSON.parse(jsonStr);
-          } catch {
-            textBuffer = line + '\n' + textBuffer;
-            break;
-          }
-          const streamError = getConciergeStreamError(parsed);
-          if (streamError) throw new Error(streamError);
-          const content = extractConciergeStreamDelta(parsed);
-          if (content) {
-            followUpContent += content;
-            setMessages(prev => prev.map(m => m.id === followUpId ? { ...m, content: followUpContent } : m));
-          }
-        }
-      }
-
-      if (followUpContent && voiceEnabled) speak(followUpContent);
-      setIsTyping(false);
-    } catch {
-      setIsTyping(false);
-    }
-  };
 
   const streamChat = async (userMessage: string) => {
     const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/travel-assistant`;
@@ -836,75 +742,8 @@ const AITravelAssistant: React.FC<AITravelAssistantProps> = ({
         },
       );
 
-      // Follow-up logic (less frequent with chunked messages since last chunk already asks a question)
-      const shouldFollowUp = chunks.length <= 1 && exchangeCountRef.current % 4 === 0 && Math.random() > 0.6 && assistantContent;
-      if (shouldFollowUp) {
-        const followUpDelay = 2000 + Math.random() * 1500;
-        setTimeout(() => triggerFollowUp(assistantContent, userMessage), followUpDelay);
-      }
-
-      // 🪶 Hermes silent co-pilot — appends a short tip + next-action when confidence ≥ medium.
-      // Never blocks the streamed reply; fires after the answer is fully rendered.
-      if (assistantContent && assistantContent.length > 40) {
-        getHermesAssist({
-          userMessage,
-          persona: isDemoPersona && activePersona ? activePersona.id : 'guest',
-          isDemo: isDemoPersona,
-          route: typeof window !== 'undefined' ? window.location.pathname : '/',
-          city: conciergeLocation?.city ?? null,
-          signals: {
-            safety_alerts: dummyThreats.filter(t => t.isActive && (t.severity === 'critical' || t.severity === 'high')).length,
-          },
-        }).then((assist) => {
-          if (!assist || assist.confidence === 'low' || !assist.suggestion) return;
-          const tip = `\n\n_${assist.suggestion}_${assist.next_action ? `  → **${assist.next_action}**` : ''}`;
-          setMessages(prev => prev.map(m =>
-            m.id === assistantId ? { ...m, content: (m.content || '') + tip } : m
-          ));
-          // Silent escalation: ping admin cockpit via existing activity service
-          if (assist.escalate) {
-            try {
-              AdminAgentActivityService.startRun({
-                surface: 'Hermes Assist',
-                command: `Escalate: ${userMessage.slice(0, 120)}`,
-                functionName: 'concierge-hermes-assist',
-              });
-            } catch { /* noop */ }
-          }
-        }).catch(() => { /* never break user flow */ });
-      }
-
-
-      // 🧠 Auto-evaluate the answer (back-office self-grading)
-      // → low scores trigger an internal "unhelpful" outcome that drops memory importance
-      if (assistantContent && assistantContent.length > 60) {
-        evaluateAnswer({
-          question: userMessage,
-          answer: assistantContent,
-          contextSummary: 'Concierge — see system context',
-        }).then((score) => {
-          if (!score) return;
-          // Persist any low-confidence signal as feedback so the loop closes
-          if ((score.overall ?? 1) < 0.55) {
-            recordOutcome({
-              kind: 'response_unhelpful',
-              conversationId: conversationIdRef.current,
-              topic: userMessage.slice(0, 80),
-              category: 'concierge',
-              metadata: { eval: score },
-            }).catch(() => {});
-          }
-          // If escalation was suggested but not already emitted by the model, surface it
-          if (score.upgrade_suggestion === 'escalate_human' && !escalation) {
-            setMessages(prev => prev.map(m =>
-              m.id === assistantId
-                ? { ...m, escalation: { reason: 'Low confidence — connect with a human specialist?' } }
-                : m
-            ));
-          }
-        }).catch(() => {});
-      }
-
+      // Cost policy: one response generation per user request. Follow-up,
+      // co-pilot and evaluator calls remain available elsewhere only by request.
       setIsTyping(false);
     } catch (error) {
       console.error('Chat error:', error);
@@ -968,6 +807,12 @@ const AITravelAssistant: React.FC<AITravelAssistantProps> = ({
 
   const handleOptionAction = (chip: ActionChip, source: string) => {
     if (submissionInFlight.current || isTyping || localStorage.getItem('ageGroup') === 'child') return;
+    const section = conciergeInternalSection(chip.payload);
+    if (section && ['open', 'verify'].includes(chip.kind)) {
+      window.dispatchEvent(new CustomEvent('supernomad:navigate', { detail: { section } }));
+      setIsOpen(false);
+      return;
+    }
     const url = safeActionUrl(chip.payload);
     if (url && ['open', 'verify', 'directions', 'download'].includes(chip.kind)) {
       window.open(url, '_blank', 'noopener,noreferrer');
@@ -1376,6 +1221,7 @@ const AITravelAssistant: React.FC<AITravelAssistantProps> = ({
               variant="ghost"
               size="sm"
               onClick={() => setIsOpen(false)}
+              aria-label="Close Concierge"
               className="h-8 w-8 p-0"
             >
               <X className="h-4 w-4" />
@@ -1521,10 +1367,12 @@ const AITravelAssistant: React.FC<AITravelAssistantProps> = ({
                   onChange={(e) => setInputMessage(e.target.value)}
                   onKeyDown={handleKeyPress}
                   placeholder={isListening ? t('ai.listening') || 'Listening...' : t('ai.placeholder')}
+                  aria-label="Message Concierge"
                   className="flex-1"
                   disabled={isTyping}
                 />
                 <Button
+                  aria-label="Send message"
                   onClick={handleSendMessage}
                   disabled={!inputMessage.trim() || isTyping}
                   size="sm"

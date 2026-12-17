@@ -110,3 +110,27 @@ describe('taxDayCalculator — stress', () => {
     expect(res2.daysCounted).toBe(res.daysCounted);
   });
 });
+
+describe('tax accuracy regressions', () => {
+  it('deduplicates overlapping visits instead of inventing extra days', () => {
+    expect(calculateTaxDays([t('US', '2026-01-01', '2026-01-05'), t('US', '2026-01-03', '2026-01-07')], 'US', new Date('2026-01-07')).daysCounted).toBe(7);
+  });
+  it('rejects normalized impossible dates and preserves supplied civil dates', () => {
+    expect(() => daysForTrip(t('US', '2026-02-30', '2026-03-05'), getTaxRule('US')!)).toThrow(/Invalid date/);
+    expect(daysForTrip(t('US', '2026-01-01T23:00:00-05:00', '2026-01-02T02:00:00-05:00'), getTaxRule('US')!)).toBe(2);
+  });
+  it('does not exclude the as-of day when a UK visit is still ongoing', () => {
+    expect(calculateTaxDays([t('GB', '2026-04-01', '2026-04-10')], 'GB', new Date('2026-04-05')).daysCounted).toBe(5);
+    expect(calculateTaxDays([t('GB', '2026-04-01', '2026-04-10')], 'UK', new Date('2026-04-10')).daysCounted).toBe(4);
+  });
+  it('does not count future US presence towards the 31-day prerequisite', () => {
+    const res = calculateTaxDays([t('US', '2024-01-01', '2024-12-31'), t('US', '2025-01-01', '2025-12-31'), t('US', '2026-01-01', '2026-12-31')], 'US', new Date('2026-01-01'));
+    expect(res.sptWeighted).toBeGreaterThan(183);
+    expect(res.daysCounted).toBe(1);
+    expect(res.isOverThreshold).toBe(false);
+  });
+  it('caps UK exceptional-day exclusions to 60 and rejects unsupported exclusions', () => {
+    expect(calculateTaxDays([t('UK', '2026-04-06', '2026-07-06', true)], 'UK', new Date('2026-07-06')).daysCounted).toBe(31);
+    expect(() => calculateTaxDays([t('FR', '2026-04-01', '2026-04-05', true)], 'FR', new Date('2026-04-06'))).toThrow(/professional review/);
+  });
+});

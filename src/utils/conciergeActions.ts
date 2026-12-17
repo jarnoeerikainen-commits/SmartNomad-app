@@ -5,6 +5,7 @@ export function safeActionUrl(payload?: string): string | undefined {
   try {
     const url = new URL(payload);
     if (url.protocol !== 'https:' || url.username || url.password) return undefined;
+    if (['supernomad.app', 'www.supernomad.app'].includes(url.hostname) && !['/', '/app', '/auth', '/terms', '/privacy-policy', '/wifi-finder', '/business-centers', '/corporate'].includes(url.pathname)) return undefined;
     return url.href;
   } catch {
     return undefined;
@@ -32,4 +33,12 @@ export function buildConciergeActionRequest(chip: ActionChip, source: string): s
     + 'Carry out this selected next step using verified app capabilities. Ask for missing details when needed. '
     + 'For bookings, payments, holds, calls, calendar changes, or submitted data, show the real review/confirmation control; '
     + 'never claim it completed without a verified result. If unavailable, explain clearly and offer a supported alternative.';
+}
+export function conciergeInternalSection(payload?: string): string | undefined {
+  if (!payload) return undefined;
+  try {
+    const url = new URL(payload);
+    if (url.protocol !== 'https:' || !['supernomad.app', 'www.supernomad.app'].includes(url.hostname) || url.username || url.password) return undefined;
+    return ({ '/tax-hub': 'tax-residency', '/schengen-calculator': 'tax-residency', '/country-tracker': 'tax-residency' } as Record<string, string>)[url.pathname];
+  } catch { return undefined; }
 }
