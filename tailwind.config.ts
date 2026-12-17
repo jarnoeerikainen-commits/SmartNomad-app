@@ -19,6 +19,12 @@ export default {
 		},
 		extend: {
 			colors: {
+				site: {
+					gold: 'hsl(var(--site-gold))',
+					muted: 'hsl(var(--site-muted))',
+					ink: 'hsl(var(--site-ink))',
+					pearl: 'hsl(var(--site-pearl))',
+				},
 				border: 'hsl(var(--border))',
 				input: 'hsl(var(--input))',
 				ring: 'hsl(var(--ring))',

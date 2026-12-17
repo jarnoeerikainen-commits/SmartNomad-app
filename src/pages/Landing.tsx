@@ -1,736 +1,132 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+import { ArrowRight, ArrowUpRight, Check, ChevronDown, Globe2, Lock, Mic, Plane, PlayCircle, ShieldCheck, Sparkles, Calculator, FileCheck, Trophy, Fingerprint, MessageCircle, Compass } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { DEMO_APP_ENTRY } from '@/utils/mobileEntry';
-import {
-  Shield, Sparkles, Globe2, Lock, Plane, Calculator, FileCheck,
-  Users, MessageCircle, Brain, Award,
-  ArrowRight, Check, Rocket, Mic, Eye, Zap, AlertTriangle,
-  Apple, Smartphone, Hotel, UtensilsCrossed, Music2, Trophy,
-  Headphones, Heart,
-  PlayCircle, X, Clock, Route, Film
-} from 'lucide-react';
 import logo from '@/assets/supernomad-logo.jpg';
 import heroImg from '@/assets/landing-hero.jpg';
-import day184Img from '@/assets/landing-184th-day.jpg';
-import communityImg from '@/assets/landing-community.jpg';
-import securityImg from '@/assets/landing-security.jpg';
 import travelImg from '@/assets/landing-travel.jpg';
 import lifestyleImg from '@/assets/landing-lifestyle.jpg';
-import { Typewriter, Magnetic, ScrollCounter, ConciergeOrb } from '@/components/landing/SovereignWow';
+
+const examples = {
+  travel: { prompt: 'Help me plan Lisbon → Madrid.', reply: 'Let’s start with your dates and cabin preference. Then we can compare travel options and review a demo itinerary together.', label: 'Travel planning', icon: Plane },
+  tax: { prompt: 'Help me review my tax days.', reply: 'Open Tax Intelligence to record confirmed arrival and departure dates. We’ll keep planned travel separate and show country-specific rules for your review.', label: 'Tax-day review', icon: Calculator },
+  sport: { prompt: 'Find somewhere to play padel.', reply: 'Which city would you like to explore? I can help review source-listed venues. Availability needs confirmation with the venue; people introductions remain paused.', label: 'Sports & local life', icon: Trophy },
+};
+type Example = keyof typeof examples;
+
+const capabilities = [
+  { icon: Plane, title: 'Travel, together', desc: 'Organize flights, hotels, loyalty preferences, and user-approved travel demos.' },
+  { icon: Calculator, title: 'Every day accounted for', desc: 'Review actual presence, country rules, and the impact of planned trips.' },
+  { icon: FileCheck, title: 'A clearer border crossing', desc: 'Visa information, travel-authorisation guidance, and official source links.' },
+  { icon: Fingerprint, title: 'Identity on your terms', desc: 'An encrypted local vault and permission choices you control.' },
+  { icon: Compass, title: 'Feel at home, anywhere', desc: 'Discover workspaces, city services, weather, and sports venues.' },
+  { icon: MessageCircle, title: 'Your world, connected', desc: 'User-initiated community conversations and everyday local discovery.' },
+];
+
+const DemoLink = ({ children = 'Demo APP', className = '' }: { children?: React.ReactNode; className?: string }) => (
+  <Link to={DEMO_APP_ENTRY} className={`sn-button sn-button-gold ${className}`}>{children}<ArrowUpRight size={17} aria-hidden="true" /></Link>
+);
+const Eyebrow = ({ children }: { children: React.ReactNode }) => <div className="sn-eyebrow">{children}</div>;
 
 const Landing: React.FC = () => {
-  const [filmMode, setFilmMode] = useState<'closed' | 'teaser'>('closed');
-
+  const [filmOpen, setFilmOpen] = useState(false);
+  const [example, setExample] = useState<Example>('travel');
+  const [plannedDays, setPlannedDays] = useState(12);
+  const current = examples[example];
   useEffect(() => {
     document.title = 'SuperNomad — The Operating System for Global Citizens';
-    const meta = document.querySelector('meta[name="description"]');
-    if (meta) {
-      meta.setAttribute(
-        'content',
-        'Proactive AI for tax residency, visas, identity, community, and safety. Voice-controlled, encrypted, and sovereign — for digital nomads and global citizens.'
-      );
-    }
-    // Capture ?ref= for affiliate attribution
-    import('@/services/AffiliateService').then(({ AffiliateService }) => {
-      AffiliateService.captureRefFromUrl();
-    });
+    document.querySelector('meta[name="description"]')?.setAttribute('content', 'Your borderless life, one app. Explore AI Concierge, tax-day records, travel planning, identity controls, and local life with SuperNomad.');
+    import('@/services/AffiliateService').then(({ AffiliateService }) => AffiliateService.captureRefFromUrl());
   }, []);
 
-  const pains = [
-    { icon: Calculator, title: 'Tax Confusion', fix: 'Tax Intelligence Hub', desc: 'Overlapping jurisdictions, the 184-day trap, double taxation. We track every day, every threshold, and every rule — silently.' },
-    { icon: FileCheck, title: 'Visa Stress', fix: 'Visa Auto-Matcher', desc: 'Expirations, renewal windows, entry rules. SuperNomad alerts you weeks before any deadline slips.' },
-    { icon: Users, title: 'Community Abroad', fix: 'Pulse Community', desc: 'Stay in touch through user-initiated community conversations.' },
-    { icon: Lock, title: 'Security Gaps', fix: 'Snomad ID Vault', desc: 'AES-256-GCM encrypted vault for passports, banking, and medical records. Zero-knowledge — only you hold the key.' },
-  ];
-
-  const features = [
-    { icon: Brain, title: 'AI Concierge', desc: 'Voice-first assistance for research, planning, and user-approved travel demos.' },
-    { icon: Calculator, title: 'Tax Tracker', desc: 'Day counting, residency thresholds, and Schengen 90/180 tools.' },
-    { icon: FileCheck, title: 'Visa & ETIAS', desc: 'Travel-authorisation information with official source links.' },
-    { icon: Shield, title: 'Trust Pass', desc: 'W3C verifiable credentials with selective disclosure.' },
-    { icon: AlertTriangle, title: 'Travel Advisories', desc: 'Location-aware safety information with named sources where available.' },
-    { icon: Globe2, title: 'Local Living', desc: 'Workspace, weather, community, and local-service discovery.' },
-    { icon: MessageCircle, title: 'Community', desc: 'User-initiated Pulse and Vibe conversations.' },
-    { icon: Award, title: 'Award Cards', desc: 'Loyalty-program organization and redemption guidance.' },
-  ];
-
-  const steps = [
-    { n: '01', title: 'Onboard Securely', desc: 'Set up your profile and privacy preferences before adding personal travel context.', bullets: ['Consent-first setup', 'Privacy controls', 'Encrypted local vault', 'Clear data choices'] },
-    { n: '02', title: 'Connect & Configure', desc: 'Tell the AI your goals. SuperNomad configures compliance tracking and curates the marketplace.', bullets: ['Custom compliance rules', 'Travel preferences', 'Marketplace curation', 'Automated alerts'] },
-    { n: '03', title: 'Live & Explore', desc: 'Use the app to review travel, compliance, and local-life information when you need it.', bullets: ['Trip organization', 'Tax-day reminders', 'Event discovery', 'Multilingual assistance'] },
-  ];
-
-  const sports = [
-    { emoji: '🏸', title: 'Padel', desc: 'Court discovery, training information, and ratings — globally.' },
-    { emoji: '🚴', title: 'Cycling', desc: 'GPS-curated routes, local groups, and terrain & difficulty maps.' },
-    { emoji: '🏌️', title: 'Golf', desc: 'Course reviews, tee-time information, and tournament discovery.' },
-  ];
-
-  const trustBadges = [
-    { icon: Lock, label: 'AES-256-GCM' },
-    { icon: Shield, label: 'GDPR Art. 17' },
-    { icon: Eye, label: 'Zero-Knowledge' },
-    { icon: Check, label: 'CCPA Ready' },
-  ];
-
-  const cinematicMoments = [
-    { img: heroImg, label: 'Executive arrival', detail: 'Airport, hotel, route and safety handled before landing.' },
-    { img: travelImg, label: 'Borderless operations', detail: 'Trips, loyalty, receipts, tax days and visas in one timeline.' },
-    { img: communityImg, label: 'Local life organized', detail: 'Padel, dining, clubs, family needs, and city services.' },
-    { img: securityImg, label: 'Sovereign protection', detail: 'Threat intelligence, identity vault and consent-first AI.' },
-  ];
-
-  const aiMap = [
-    { icon: Brain, title: 'AI CEO', desc: 'Synthesizes daily ecosystem reports and growth opportunities.' },
-    { icon: Headphones, title: 'Concierge Governor', desc: 'Routes every user intent to the cheapest capable specialist.' },
-    { icon: Plane, title: 'Travel Agents', desc: 'Flights, hotels, lounges, transport, loyalty and disruption recovery.' },
-    { icon: Shield, title: 'Trust Agents', desc: 'Vault, permissions, audit trail, risk controls and compliance.' },
-  ];
-
   return (
-    <div className="min-h-screen bg-[hsl(220_22%_8%)] text-[hsl(30_12%_95%)] overflow-x-hidden">
-      {filmMode !== 'closed' && (
-        <div className="fixed inset-0 z-[80] bg-[hsl(220_22%_4%/0.96)] backdrop-blur-xl flex items-center justify-center p-3 sm:p-6" role="dialog" aria-modal="true" aria-label="SuperNomad cinematic video">
-          <div className="relative w-full max-w-6xl max-h-[calc(100svh-1.5rem)] overflow-y-auto rounded-2xl border border-[hsl(43_96%_56%/0.28)] bg-[hsl(220_22%_8%)] shadow-[0_40px_120px_-30px_hsl(0_0%_0%/0.9)]">
-            <button onClick={() => setFilmMode('closed')} className="absolute right-3 top-3 z-10 inline-flex h-10 w-10 items-center justify-center rounded-full border border-[hsl(43_96%_56%/0.28)] bg-[hsl(220_22%_8%/0.72)] text-white hover:bg-[hsl(43_96%_56%/0.14)]" aria-label="Skip video teaser">
-              <X className="h-5 w-5" />
-            </button>
-            <div className="grid lg:grid-cols-[1.4fr_0.9fr]">
-              <div className="relative overflow-hidden bg-[hsl(220_22%_5%)]">
-                <video
-                  className="aspect-video h-auto w-full object-contain bg-[hsl(220_22%_5%)]"
-                  src="/videos/supernomad-teaser.mp4"
-                  poster={heroImg}
-                  controls
-                  autoPlay
-                  playsInline
-                  preload="metadata"
-                />
-                <div className="pointer-events-none absolute left-4 top-4 sm:left-6 sm:top-6">
-                  <Badge className="border-[hsl(43_96%_56%/0.3)] bg-[hsl(220_22%_6%/0.78)] text-[hsl(var(--gold))]">
-                    <Film className="mr-1.5 h-3 w-3" /> 30-second AI teaser
-                  </Badge>
-                </div>
-              </div>
-              <div className="p-6 sm:p-8 lg:p-10 flex flex-col justify-between gap-8">
-                <div className="space-y-5">
-                  <div className="flex items-center gap-2 text-sm text-[hsl(30_12%_78%)]"><Clock className="h-4 w-4 text-[hsl(var(--gold))]" /> Skip anytime · warm voice narration included</div>
-                  {cinematicMoments.slice(0, 3).map((moment, index) => (
-                    <div key={moment.label} className="flex gap-4 rounded-xl border border-[hsl(43_96%_56%/0.14)] bg-[hsl(220_22%_12%/0.72)] p-4">
-                      <span className="font-display text-2xl text-[hsl(var(--gold))]">0{index + 1}</span>
-                      <div><div className="font-semibold text-white">{moment.label}</div><div className="text-sm leading-snug text-[hsl(30_12%_76%)]">{moment.detail}</div></div>
-                    </div>
-                  ))}
-                </div>
-                <div className="flex flex-wrap gap-3">
-                  <Link to={DEMO_APP_ENTRY}><Button className="bg-gradient-to-r from-[hsl(var(--gold-dark))] via-[hsl(var(--gold))] to-[hsl(var(--gold-light))] text-[hsl(220_22%_10%)] font-semibold">Demo APP</Button></Link>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ============= TOP NAV ============= */}
-      <header className="fixed top-0 left-0 right-0 z-50 backdrop-blur-md bg-[hsl(220_22%_8%/0.7)] border-b border-[hsl(43_96%_56%/0.15)]">
-        <div className="max-w-7xl mx-auto flex items-center justify-between px-4 sm:px-6 py-3">
-          <a href="#top" className="flex shrink-0 items-center gap-2.5">
-            <img src={logo} alt="SuperNomad logo" className="h-9 w-9 rounded-md object-cover ring-1 ring-[hsl(43_96%_56%/0.4)]" width={36} height={36} />
-            <span className="font-display text-lg font-bold tracking-wide whitespace-nowrap">
-              Super<span className="text-[hsl(var(--gold))]">Nomad</span>
-            </span>
+    <div className="sn-site">
+      <a href="#main" className="sn-skip">Skip to content</a>
+      <header className="sn-header">
+        <div className="sn-container flex items-center justify-between gap-4 py-4">
+          <a href="#top" aria-label="SuperNomad home" className="flex items-center gap-3 shrink-0">
+            <img src={logo} alt="" width={36} height={36} className="rounded-lg object-cover" />
+            <span className="font-display text-xl tracking-tight">Super<span className="text-site-gold">Nomad</span></span>
           </a>
-            <nav className="hidden xl:flex items-center gap-7 text-sm text-[hsl(30_12%_80%)]">
-              <button type="button" onClick={() => setFilmMode('teaser')} className="hover:text-[hsl(var(--gold))] transition-colors">Teaser</button>
-            <a href="#problem" className="hover:text-[hsl(var(--gold))] transition-colors">Problem</a>
-            <a href="#concierge" className="hover:text-[hsl(var(--gold))] transition-colors">Concierge AI</a>
-            <a href="#ecosystem" className="hover:text-[hsl(var(--gold))] transition-colors">Ecosystem</a>
-            <a href="#pricing" className="hover:text-[hsl(var(--gold))] transition-colors">Pricing</a>
-            <a href="#trust" className="hover:text-[hsl(var(--gold))] transition-colors">Trust</a>
+          <nav aria-label="Main navigation" className="hidden lg:flex gap-7 text-xs text-site-muted">
+            <a href="#concierge">Concierge AI</a><a href="#ecosystem">The ecosystem</a><a href="#pricing">Membership</a><a href="#trust">Our principles</a>
           </nav>
-          <div className="flex items-center gap-2">
-            <Link to={DEMO_APP_ENTRY}>
-              <Button size="sm" className="bg-gradient-to-r from-[hsl(var(--gold-dark))] via-[hsl(var(--gold))] to-[hsl(var(--gold-light))] text-[hsl(220_22%_10%)] font-semibold hover:opacity-90 shadow-[var(--shadow-glow-gold)]">
-                Demo APP <ArrowRight className="ml-1.5 h-4 w-4" />
-              </Button>
-            </Link>
-          </div>
+          <DemoLink className="sn-header-cta" />
         </div>
       </header>
-
-      {/* ============= HERO ============= */}
-      <section id="top" className="relative flex min-h-[100svh] items-center pt-28 pb-8 sm:pt-32 sm:pb-12 lg:min-h-[min(900px,100svh)]">
-          <div className="absolute inset-0">
-          <img src={heroImg} alt="Global citizen at golden hour overlooking a futuristic skyline" className="w-full h-full object-cover scale-105" width={1920} height={1080} />
-          <div className="absolute inset-0 bg-gradient-to-b from-[hsl(220_22%_8%/0.7)] via-[hsl(220_22%_8%/0.55)] to-[hsl(220_22%_8%)]" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[hsl(220_22%_8%)] via-transparent to-transparent" />
-            <div className="absolute inset-0 opacity-[0.06] bg-[linear-gradient(90deg,hsl(43_96%_56%/0.35)_1px,transparent_1px),linear-gradient(0deg,hsl(43_96%_56%/0.25)_1px,transparent_1px)] bg-[size:52px_52px]" />
-          {/* Spotlight glow */}
-          <div className="pointer-events-none absolute left-1/2 top-1/3 h-[60vmin] w-[60vmin] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,hsl(43_96%_56%/0.18),transparent_70%)] blur-2xl" />
-        </div>
-
-        <div className="relative mx-auto flex w-full max-w-7xl flex-col items-center px-4 py-4 text-center sm:px-6 sm:py-6 md:py-8">
-          <div className="animate-fade-in w-full max-w-[64rem] space-y-4 sm:space-y-5 md:space-y-6">
-            {/* Editorial registration mark */}
-            <div className="mx-auto flex items-center justify-center gap-3 font-mono text-[10px] uppercase tracking-[0.4em] text-[hsl(30_12%_70%)] sm:text-[11px]">
-              <span className="h-px w-8 bg-[hsl(43_96%_56%/0.5)]" />
-              <span>§ 01 · Sovereign OS · Est. 2026</span>
-              <span className="h-px w-8 bg-[hsl(43_96%_56%/0.5)]" />
-            </div>
-
-            <Badge className="bg-[hsl(43_96%_56%/0.15)] text-[hsl(var(--gold))] border-[hsl(43_96%_56%/0.3)] hover:bg-[hsl(43_96%_56%/0.2)]">
-              <Sparkles className="mr-1.5 h-3 w-3" /> The Sovereign OS for Global Citizens
-            </Badge>
-            <h1 className="mx-auto font-display font-bold leading-none tracking-tight">
-              <span className="block whitespace-nowrap text-[clamp(2.8rem,8.5vw,6.5rem)]">
-                <span className="text-white">Super</span>
-                <span className="sn-gold-foil">Nomad</span>
-              </span>
-              <span className="mx-auto mt-3 block min-h-[1.4em] max-w-[26ch] text-[clamp(1.25rem,3.3vw,2.5rem)] font-semibold italic leading-tight text-white [text-wrap:balance]">
-                <Typewriter text="Your borderless life, one app." />
-              </span>
-            </h1>
-            <p className="mx-auto max-w-[46rem] text-sm leading-relaxed text-[hsl(30_12%_84%)] [text-wrap:balance] sm:text-base md:text-lg">
-              One secure AI command layer for identity, residency, travel, safety and lifestyle logistics — designed for people whose life moves across borders.
-            </p>
-
-            <div className="flex flex-col items-stretch justify-center gap-2 pt-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
-                <Button onClick={() => setFilmMode('teaser')} size="lg" variant="outline" className="w-full border-[hsl(43_96%_56%/0.5)] bg-[hsl(220_22%_8%/0.35)] px-5 py-4 text-sm text-white hover:bg-[hsl(43_96%_56%/0.12)] hover:text-white sm:w-auto sm:px-7 sm:py-5 sm:text-base">
-                  <PlayCircle className="mr-2 h-4 w-4 sm:h-5 sm:w-5 text-[hsl(var(--gold))]" /> Watch teaser
-                </Button>
-              <Magnetic>
-                <Link to={DEMO_APP_ENTRY}>
-                  <Button size="lg" className="sn-gold-ring w-full rounded-md bg-gradient-to-r from-[hsl(var(--gold-dark))] via-[hsl(var(--gold))] to-[hsl(var(--gold-light))] px-5 py-4 text-sm font-semibold text-[hsl(220_22%_10%)] shadow-[var(--shadow-glow-gold)] transition-transform hover:scale-[1.03] hover:opacity-95 sm:w-auto sm:px-7 sm:py-5 sm:text-base">
-                    <Rocket className="mr-2 h-4 w-4 sm:h-5 sm:w-5" /> Demo APP
-                    <ArrowRight className="ml-2 h-4 w-4 sm:h-5 sm:w-5" />
-                  </Button>
-                </Link>
-              </Magnetic>
-            </div>
-
-            <p className="text-[11px] sm:text-xs text-[hsl(30_12%_70%)]">
-              <Check className="inline h-3 w-3 sm:h-3.5 sm:w-3.5 text-[hsl(var(--gold))]" /> No signup required · Full guided demo access.
-            </p>
-
-            <div className="flex flex-wrap gap-x-4 sm:gap-x-6 gap-y-1.5 pt-1 text-[11px] sm:text-xs text-[hsl(30_12%_75%)] justify-center">
-              {trustBadges.map(({ icon: Icon, label }) => (
-                <span key={label} className="flex items-center gap-1.5"><Icon className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-[hsl(var(--gold))]" /> {label}</span>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ============= 184TH DAY HERO IMAGE ============= */}
-      <section id="problem" className="relative py-20 md:py-28 border-y border-[hsl(43_96%_56%/0.1)]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="grid md:grid-cols-2 gap-10 lg:gap-16 items-center">
-            <div className="rounded-2xl overflow-hidden shadow-[0_30px_80px_-20px_hsl(0_0%_0%/0.7)] ring-1 ring-[hsl(43_96%_56%/0.2)]">
-              <img src={day184Img} alt="The 184th day might be the most expensive day of your life" loading="lazy" className="w-full h-auto" width={1024} height={1024} />
-            </div>
-            <div className="space-y-6">
-              <Badge className="bg-[hsl(0_80%_58%/0.15)] text-[hsl(0_80%_68%)] border-[hsl(0_80%_58%/0.3)]">
-                <AlertTriangle className="mr-1.5 h-3 w-3" /> The Hidden Cost of Borderless Living
-              </Badge>
-              <div aria-hidden className="font-display font-black leading-[0.85] tracking-tighter text-[clamp(6rem,18vw,12rem)]">
-                <span className="sn-gold-foil"><ScrollCounter to={184} duration={1600} /></span>
+      <main id="main">
+        <section id="top" className="sn-hero">
+          <img src={heroImg} alt="" className="sn-hero-background" width={1920} height={1080} />
+          <div className="sn-hero-shade" />
+          <div className="sn-container relative">
+            <div className="grid lg:grid-cols-[1.1fr_1fr] items-center gap-14 lg:gap-12">
+              <div>
+                <Eyebrow><span className="sn-line" /> THE OPERATING SYSTEM FOR GLOBAL CITIZENS</Eyebrow>
+                <h1 className="sn-hero-title">Life without<br />borders.<br /><em>Not without order.</em></h1>
+                <p className="sn-hero-copy">Your borderless life, one app. Bring travel, tax days, identity, and local life into one considered AI experience.</p>
+                <div className="flex flex-wrap gap-3 mt-8"><DemoLink /><button className="sn-button sn-button-quiet" onClick={() => setFilmOpen(true)}><PlayCircle size={18} /> Watch the film</button></div>
+                <p className="mt-4 text-xs text-site-muted">Explore the demo. No signup required.</p>
+                <div className="sn-hero-trust"><span><Lock size={14} /> Encrypted local vault</span><span><Mic size={14} /> Voice-enabled Concierge</span></div>
               </div>
-              <h2 className="font-display text-2xl md:text-4xl font-bold italic leading-tight text-white">
-                "The 184<sup className="text-[0.6em] text-[hsl(var(--gold))]">th</sup> day might be the most expensive day of your life."
-              </h2>
-              <p className="text-lg text-[hsl(30_12%_80%)] leading-relaxed">
-                A miscounted day can affect tax residency and reporting obligations. SuperNomad helps organize travel-day records and presents relevant rules with source links so you can review them with a qualified advisor.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ============= CINEMATIC ECOSYSTEM FILM STRIP ============= */}
-      <section className="relative overflow-hidden py-20 md:py-28 border-b border-[hsl(43_96%_56%/0.1)]">
-        <div className="absolute inset-0 bg-[linear-gradient(135deg,hsl(220_22%_6%),hsl(220_22%_10%)_45%,hsl(220_22%_6%))]" />
-        <div className="absolute inset-0 opacity-[0.07] bg-[radial-gradient(circle_at_20%_30%,hsl(43_96%_56%)_0,transparent_22%),radial-gradient(circle_at_80%_20%,hsl(12_88%_59%)_0,transparent_18%)]" />
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="grid lg:grid-cols-[0.9fr_1.4fr] gap-10 lg:gap-14 items-center">
-            <div className="space-y-6">
-              <Badge className="bg-[hsl(43_96%_56%/0.15)] text-[hsl(var(--gold))] border-[hsl(43_96%_56%/0.3)]"><PlayCircle className="mr-1.5 h-3 w-3" /> Cinematic website layer</Badge>
-              <h2 className="font-display text-3xl md:text-5xl font-bold leading-tight">Less SaaS page. More private-bank travel command room.</h2>
-              <p className="text-lg leading-relaxed text-[hsl(30_12%_80%)]">Explore SuperNomad through practical moments: arrival, travel planning, community, identity, and cross-border organization — with direct access to the app.</p>
-               <div className="flex flex-wrap gap-3">
-                 <Button onClick={() => setFilmMode('teaser')} className="bg-gradient-to-r from-[hsl(var(--gold-dark))] via-[hsl(var(--gold))] to-[hsl(var(--gold-light))] text-[hsl(220_22%_10%)] font-semibold"><PlayCircle className="mr-2 h-4 w-4" /> Play teaser</Button>
-               </div>
-            </div>
-            <div className="grid grid-cols-2 gap-3 sm:gap-4">
-              {cinematicMoments.map((moment, index) => (
-                <button key={moment.label} type="button" onClick={() => setFilmMode('teaser')} className="group relative overflow-hidden rounded-2xl border border-[hsl(43_96%_56%/0.18)] aspect-[4/3] text-left shadow-[0_24px_70px_-34px_hsl(0_0%_0%/0.9)]">
-                  <img src={moment.img} alt={moment.label} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[hsl(220_22%_5%)] via-[hsl(220_22%_8%/0.35)] to-transparent" />
-                  <div className="absolute bottom-0 p-4 sm:p-5">
-                    <div className="text-[10px] uppercase tracking-[0.22em] text-[hsl(var(--gold))]">Scene 0{index + 1}</div>
-                    <div className="font-display text-xl sm:text-2xl font-bold text-white">{moment.label}</div>
-                    <div className="mt-1 hidden sm:block text-xs leading-snug text-[hsl(30_12%_78%)]">{moment.detail}</div>
-                  </div>
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ============= PAIN -> FIX ============= */}
-      <section className="py-20 md:py-28">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="text-center mb-14 max-w-3xl mx-auto">
-            <Badge className="bg-[hsl(43_96%_56%/0.15)] text-[hsl(var(--gold))] border-[hsl(43_96%_56%/0.3)] mb-4">The Fix</Badge>
-            <h2 className="font-display text-3xl md:text-5xl font-bold mb-4">Every nomad's pain — solved by one platform.</h2>
-            <p className="text-lg text-[hsl(30_12%_80%)]">Bring travel records, official portals, and everyday cross-border tools into one organized workspace.</p>
-          </div>
-          <div className="grid sm:grid-cols-2 gap-5">
-            {pains.map(({ icon: Icon, title, fix, desc }) => (
-              <div key={title} className="group rounded-2xl border border-[hsl(43_96%_56%/0.15)] bg-gradient-to-br from-[hsl(220_22%_12%)] to-[hsl(220_22%_10%)] p-7 hover:border-[hsl(43_96%_56%/0.4)] transition-all hover:shadow-[var(--shadow-glow-gold)]">
-                <div className="flex items-start gap-4">
-                  <div className="shrink-0 w-12 h-12 rounded-xl bg-gradient-to-br from-[hsl(var(--gold-dark))] to-[hsl(var(--gold-light))] flex items-center justify-center text-[hsl(220_22%_10%)]">
-                    <Icon className="h-6 w-6" />
-                  </div>
-                  <div>
-                    <div className="text-xs font-semibold text-[hsl(0_80%_68%)] uppercase tracking-wider">Pain · {title}</div>
-                    <h3 className="font-display text-2xl font-bold mt-1 mb-2">{fix}</h3>
-                    <p className="text-[hsl(30_12%_80%)] leading-relaxed">{desc}</p>
-                  </div>
+              <div className="sn-command" aria-label="Illustrative product preview">
+                <div className="sn-command-top"><span className="flex items-center gap-2"><Globe2 size={15} /> YOUR WORLD. IN PERSPECTIVE.</span><span className="sn-demo-label">DEMO PREVIEW</span></div>
+                <div className="sn-orbit" aria-hidden="true">
+                  <div className="sn-orbit-circle sn-orbit-outer" /><div className="sn-orbit-circle sn-orbit-inner" />
+                  <svg viewBox="0 0 400 240" className="sn-globe"><defs><radialGradient id="globeFill"><stop stopColor="currentColor" stopOpacity="0.13" /><stop offset="1" stopColor="currentColor" stopOpacity="0.01" /></radialGradient></defs><circle cx="200" cy="120" r="95" fill="url(#globeFill)" /><g fill="none" stroke="currentColor" strokeWidth="0.6" opacity="0.55"><circle cx="200" cy="120" r="95" /><ellipse cx="200" cy="120" rx="48" ry="95" /><ellipse cx="200" cy="120" rx="78" ry="95" /><ellipse cx="200" cy="120" rx="95" ry="32" /><ellipse cx="200" cy="120" rx="95" ry="66" /><path d="M105 120h190M200 25v190" /></g><path d="M137 92Q211 20 272 143" fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray="3 5" /><circle cx="137" cy="92" r="4" fill="currentColor" /><circle cx="272" cy="143" r="4" fill="currentColor" /></svg>
+                  <span className="sn-orbit-caption">A little less complexity.<br /><strong>A world more possibility.</strong></span>
                 </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ============= CONCIERGE AI SPOTLIGHT ============= */}
-      <section id="concierge" className="relative py-20 md:py-28 border-y border-[hsl(43_96%_56%/0.1)] overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(at_30%_30%,hsl(43_96%_56%/0.10)_0px,transparent_55%)]" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 relative">
-          <div className="grid lg:grid-cols-12 gap-10 lg:gap-14 items-center">
-            {/* LEFT — Pitch */}
-            <div className="lg:col-span-5 space-y-6">
-              <Badge className="bg-[hsl(43_96%_56%/0.15)] text-[hsl(var(--gold))] border-[hsl(43_96%_56%/0.3)]">
-                <Brain className="mr-1.5 h-3 w-3" /> Concierge AI · Sofia & Marcus
-              </Badge>
-              <h2 className="font-display text-3xl md:text-5xl font-bold leading-tight">
-                A concierge that <span className="bg-gradient-to-r from-[hsl(var(--gold-dark))] via-[hsl(var(--gold-light))] to-[hsl(var(--gold-dark))] bg-clip-text text-transparent">actually knows you.</span>
-              </h2>
-              <p className="text-lg text-[hsl(30_12%_82%)] leading-relaxed">
-                Not a chatbot. A persistent personal assistant that learns your travel style, seat preference, dietary rules, loyalty programs, sport tribe, and risk tolerance — then quietly handles your life.
-              </p>
-              <ul className="space-y-3 text-[hsl(30_12%_88%)]">
-                {[
-                  'Books flights, hotels, and car rentals — with your loyalty cards already attached.',
-                  'Finds restaurant options matched to your cuisine and budget.',
-                  'Surfaces concerts, padel matches, golf tee times, and local events worth your time.',
-                  'Compares airport lounges, points redemption, and upgrade options.',
-                  'Remembers every preference across cities — no re-explaining who you are.',
-                ].map((b) => (
-                  <li key={b} className="flex items-start gap-2.5">
-                    <Check className="h-5 w-5 text-[hsl(var(--gold))] mt-0.5 shrink-0" />
-                    <span className="leading-relaxed">{b}</span>
-                  </li>
-                ))}
-              </ul>
-              <div className="flex flex-wrap gap-3 pt-2">
-                <Link to="/app">
-                  <Button size="lg" className="bg-gradient-to-r from-[hsl(var(--gold-dark))] via-[hsl(var(--gold))] to-[hsl(var(--gold-light))] text-[hsl(220_22%_10%)] font-semibold hover:opacity-95 shadow-[var(--shadow-glow-gold)]">
-                    <Mic className="mr-2 h-4 w-4" /> Meet your Concierge
-                  </Button>
-                </Link>
+                <div className="sn-command-row"><span className="sn-icon"><Plane size={19} /></span><div><span className="sn-small-label">YOUR NEXT CHAPTER</span><div className="mt-1 text-sm">Lisbon <span className="text-site-gold mx-2">→</span> Madrid</div></div><span className="sn-demo-label ml-auto">Illustrative itinerary</span></div>
+                <div className="sn-command-bottom"><span><ShieldCheck size={14} /> You remain in control</span><ArrowUpRight size={16} /></div>
+                <div className="sn-floating-note"><Sparkles size={18} className="text-site-gold" /><div><strong>Your Concierge, one tap away.</strong><span>Research. Review. Decide.</span></div></div>
               </div>
             </div>
+            <div className="sn-hero-bottom"><span>DESIGNED FOR A LIFE IN MOTION</span><a href="#concierge">Discover SuperNomad <ChevronDown size={14} /></a></div>
+          </div>
+        </section>
 
-            {/* RIGHT — Capability mosaic */}
-            <div className="lg:col-span-7">
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                {[
-                  { icon: Plane, title: 'Flights', desc: 'Premium cabins, best schedules, points-aware' },
-                  { icon: Hotel, title: 'Hotels', desc: 'Suites that match your chains & tier' },
-                  { icon: UtensilsCrossed, title: 'Restaurants', desc: 'Tables with your dietary fit & vibe' },
-                  { icon: Trophy, title: 'Sports & Tee Times', desc: 'Padel, golf, and cycling crews near you' },
-                  { icon: Music2, title: 'Concerts & Events', desc: 'Curated to your taste, not algorithms' },
-                  { icon: Award, title: 'Loyalty Optimizer', desc: 'Auto-applies the right card every time' },
-                  { icon: Headphones, title: 'Airport Lounges', desc: 'Best lounge per terminal, on the fly' },
-                  { icon: Check, title: 'Approval Controls', desc: 'Every demo purchase requires your confirmation' },
-                  { icon: Heart, title: 'Personal Memory', desc: 'Knows your style across every city' },
-                ].map(({ icon: Icon, title, desc }) => (
-                  <div
-                    key={title}
-                    className="group rounded-xl border border-[hsl(43_96%_56%/0.18)] bg-[hsl(220_22%_12%/0.7)] backdrop-blur-sm p-4 hover:border-[hsl(43_96%_56%/0.45)] hover:bg-[hsl(220_22%_14%)] transition-all"
-                  >
-                    <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-[hsl(var(--gold-dark))] to-[hsl(var(--gold-light))] flex items-center justify-center text-[hsl(220_22%_10%)] mb-3 group-hover:scale-105 transition-transform">
-                      <Icon className="h-5 w-5" />
-                    </div>
-                    <div className="font-semibold text-sm text-white mb-1">{title}</div>
-                    <div className="text-xs text-[hsl(30_12%_75%)] leading-snug">{desc}</div>
-                  </div>
-                ))}
-              </div>
+        <div className="sn-category-strip" aria-label="Product areas"><div className="sn-container flex flex-wrap justify-between gap-5">{['AI CONCIERGE', 'TAX INTELLIGENCE', 'TRAVEL & IDENTITY', 'LOCAL LIFE'].map(x => <span key={x}>{x}</span>)}</div></div>
 
-              {/* Conversation snippet */}
-              <div className="mt-5 rounded-2xl border border-[hsl(43_96%_56%/0.2)] bg-[hsl(220_22%_10%/0.85)] p-5 shadow-[0_20px_60px_-20px_hsl(0_0%_0%/0.6)]">
-                <div className="flex items-center gap-2 mb-3 text-xs text-[hsl(var(--gold))]">
-                  <span className="inline-flex h-2 w-2 rounded-full bg-[hsl(var(--gold))]" />
-                  Concierge demo
-                </div>
-                <div className="space-y-2.5 text-sm">
-                  <div className="text-[hsl(30_12%_70%)]"><span className="text-white">You:</span> "Book me Lisbon → Madrid Friday morning."</div>
-                  <div className="text-[hsl(30_12%_88%)]">
-                    <span className="text-[hsl(var(--gold))]">Sofia:</span> I can search a Friday-morning Lisbon–Madrid itinerary and prepare user-approved demo options. Shall I include a hotel and local activities?
-                  </div>
-                </div>
-              </div>
+        <section id="concierge" className="sn-section sn-concierge">
+          <div className="sn-container grid lg:grid-cols-2 gap-12 lg:gap-20 items-center">
+            <div><Eyebrow>01 / YOUR PERSONAL COMMAND LAYER</Eyebrow><h2 className="sn-title">Less searching.<br /><em>More living.</em></h2><p className="sn-copy">Meet your AI Concierge. A place to think through your next trip, review your travel days, or find your footing in a new city.</p><div className="sn-feature-lines"><span><Mic size={17} /> Speak naturally, or type your request.</span><span><ShieldCheck size={17} /> Review options. Keep the final say.</span><span><Globe2 size={17} /> Bring your cross-border world together.</span></div><DemoLink>Meet your Concierge</DemoLink></div>
+            <div className="sn-terminal">
+              <div className="sn-terminal-head"><div className="flex items-center gap-3"><span className="sn-avatar"><Sparkles size={22} /></span><div><strong className="font-display text-lg">SuperNomad Concierge</strong><p className="text-xs text-site-muted mt-1">A more considered kind of assistance</p></div></div><span className="sn-demo-label">DEMO</span></div>
+              <div className="sn-terminal-body"><div className="sn-chat-user">{current.prompt}</div><div className="flex gap-3 mt-7"><Sparkles size={17} className="shrink-0 mt-1 text-site-gold" /><div aria-live="polite"><p className="sn-chat-reply">{current.reply}</p><span className="sn-chat-caption">Illustrative response · not a live AI conversation</span></div></div></div>
+              <div className="sn-prompt-area"><p className="sn-small-label mb-3">EXPLORE A CONVERSATION</p><div className="flex flex-wrap gap-2">{(Object.keys(examples) as Example[]).map(key => { const Icon = examples[key].icon; return <button key={key} onClick={() => setExample(key)} aria-pressed={example === key} className="sn-prompt"><Icon size={13} />{examples[key].label}</button>; })}</div></div>
+              <Link to={DEMO_APP_ENTRY} className="sn-terminal-footer">Continue in the app <ArrowRight size={16} /></Link>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* ============= ECOSYSTEM (FEATURES) ============= */}
-      <section id="ecosystem" className="py-20 md:py-28 relative">
-        <div className="absolute inset-0 bg-[radial-gradient(at_50%_0%,hsl(43_96%_56%/0.08)_0px,transparent_50%)]" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 relative">
-          <div className="text-center mb-14 max-w-3xl mx-auto">
-            <Badge className="bg-[hsl(43_96%_56%/0.15)] text-[hsl(var(--gold))] border-[hsl(43_96%_56%/0.3)] mb-4">The Ecosystem</Badge>
-            <h2 className="font-display text-3xl md:text-5xl font-bold mb-4">Your cross-border tools. One sovereign hub.</h2>
-            <p className="text-lg text-[hsl(30_12%_80%)]">From booking a flight, to optimizing your tax position, to surviving a border crisis — it all lives here.</p>
+        <section id="problem" className="sn-section sn-pearl">
+          <div className="sn-container grid lg:grid-cols-2 gap-12 lg:gap-20 items-center">
+            <div className="sn-tax-preview"><div className="flex justify-between gap-3 items-center"><span className="sn-small-label">TAX DAYS / PLANNING VIEW</span><span className="sn-demo-label">DEMO DATA</span></div><div className="sn-tax-count"><span>{42 + plannedDays}</span><div>illustrative days<br />including this plan</div></div><div className="sn-day-grid" aria-hidden="true">{Array.from({ length: 84 }, (_, i) => <span key={i} className={i < 42 ? 'sn-day-recorded' : i < 42 + plannedDays ? 'sn-day-planned' : ''} />)}</div><div className="flex flex-wrap gap-5 text-xs my-6"><span className="flex items-center gap-2"><i className="sn-key sn-day-recorded" />42 sample recorded days</span><span className="flex items-center gap-2"><i className="sn-key sn-day-planned" />{plannedDays} planned days</span></div><label htmlFor="planned-days" className="text-sm flex justify-between mb-3">Explore a planned stay <strong>{plannedDays} days</strong></label><input id="planned-days" type="range" min="0" max="30" value={plannedDays} onChange={e => setPlannedDays(Number(e.target.value))} className="sn-range" /><p className="text-xs leading-relaxed mt-5 text-site-muted">Illustrative day totals only. Not a residency determination or a Schengen calculation. Planned days are not confirmed presence.</p></div>
+            <div><Eyebrow>02 / MAKE EVERY DAY COUNT</Eyebrow><h2 className="sn-title">Cross borders.<br /><em>Keep perspective.</em></h2><p className="sn-copy">A travel day is more than a date on a calendar. Keep confirmed visits separate from plans, review country-specific rules, and take clearer records to your advisor.</p><div className="sn-feature-lines"><span><Check size={17} /> Actual presence and demo plans stay separate.</span><span><Check size={17} /> Review the impact before changing your itinerary.</span><span><Check size={17} /> Export your records for professional review.</span></div><DemoLink>Explore Tax Intelligence</DemoLink><p className="text-xs text-site-muted mt-4">Informational tools, not tax or immigration advice.</p></div>
           </div>
+        </section>
 
-          <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-4">
-            {features.map(({ icon: Icon, title, desc }) => (
-              <div key={title} className="rounded-xl border border-[hsl(43_96%_56%/0.12)] bg-[hsl(220_22%_12%/0.7)] backdrop-blur-sm p-5 hover:border-[hsl(43_96%_56%/0.35)] hover:bg-[hsl(220_22%_14%)] transition-all">
-                <Icon className="h-7 w-7 text-[hsl(var(--gold))] mb-3" />
-                <h3 className="font-semibold text-base mb-1.5">{title}</h3>
-                <p className="text-xs text-[hsl(30_12%_75%)] leading-relaxed">{desc}</p>
-              </div>
-            ))}
+        <section id="ecosystem" className="sn-section">
+          <div className="sn-container"><div className="sn-section-heading"><div><Eyebrow>03 / ONE CONNECTED ECOSYSTEM</Eyebrow><h2 className="sn-title">A world of tools.<br /><em>One place to begin.</em></h2></div><p className="sn-copy max-w-sm">From your first question to your next chapter, explore the tools that make a borderless life easier to organize.</p></div>
+            <Tabs defaultValue="travel" className="sn-showcase"><TabsList className="sn-tabs" aria-label="Explore product areas"><TabsTrigger value="travel">Travel</TabsTrigger><TabsTrigger value="tax">Tax Intelligence</TabsTrigger><TabsTrigger value="identity">Identity Vault</TabsTrigger><TabsTrigger value="local">Local Life</TabsTrigger></TabsList>
+              {[{ id: 'travel', img: travelImg, label: 'THE NEXT CHAPTER', title: 'Your journey. Thought through.', desc: 'Bring itinerary research, loyalty preferences, and approved demo bookings into one conversation.', icon: Plane }, { id: 'tax', img: heroImg, label: 'A CLEARER PICTURE', title: 'Your travel days, in context.', desc: 'Review confirmed visits and planned stays alongside country-specific day-counting information.', icon: Calculator }, { id: 'identity', img: travelImg, label: 'PRIVACY BY CHOICE', title: 'Carry less. Control more.', desc: 'Organize sensitive records in your encrypted local vault and review permissions before connected actions.', icon: Fingerprint }, { id: 'local', img: lifestyleImg, label: 'BEYOND THE ITINERARY', title: 'Find your rhythm in a new city.', desc: 'Discover workspaces, local services, and source-listed sports venues when you ask. People introductions remain paused.', icon: Trophy }].map(item => <TabsContent key={item.id} value={item.id} className="sn-tab-panel"><img src={item.img} alt="" loading="lazy" /><div className="sn-tab-shade" /><div className="sn-tab-copy"><item.icon size={27} className="text-site-gold mb-6" /><Eyebrow>{item.label}</Eyebrow><h3 className="font-display text-3xl md:text-4xl mt-4 mb-5">{item.title}</h3><p className="text-site-muted text-sm leading-relaxed max-w-md">{item.desc}</p><DemoLink className="mt-7">Explore the app</DemoLink></div></TabsContent>)}
+            </Tabs>
+            <div className="sn-capabilities">{capabilities.map(({ icon: Icon, title, desc }) => <div key={title} className="sn-capability"><Icon size={22} /><h3>{title}</h3><p>{desc}</p></div>)}</div>
           </div>
+        </section>
 
-          {/* Showcase strip */}
-          <div className="grid md:grid-cols-3 gap-5 mt-10">
-            {[
-              { img: travelImg, title: 'Travel', tag: 'Air charter · Loyalty · Concierge' },
-              { img: securityImg, title: 'Identity Vault', tag: 'AES-256 · Zero-knowledge' },
-              { img: communityImg, title: 'Local Living', tag: 'City services · User-led community' },
-            ].map(({ img, title, tag }) => (
-              <div key={title} className="relative rounded-2xl overflow-hidden ring-1 ring-[hsl(43_96%_56%/0.2)] aspect-[4/3] group">
-                <img src={img} alt={title} loading="lazy" className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" width={1024} height={768} />
-                <div className="absolute inset-0 bg-gradient-to-t from-[hsl(220_22%_8%)] via-[hsl(220_22%_8%/0.4)] to-transparent" />
-                <div className="absolute bottom-0 left-0 right-0 p-5">
-                  <div className="text-xs uppercase tracking-wider text-[hsl(var(--gold))] font-semibold">{tag}</div>
-                  <div className="font-display text-2xl font-bold text-white mt-1">{title}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+        <section id="how" className="sn-section sn-how"><div className="sn-container"><Eyebrow>04 / SIMPLE BY DESIGN</Eyebrow><div className="sn-section-heading"><h2 className="sn-title">Complex life.<br /><em>Considered simplicity.</em></h2><p className="sn-copy max-w-sm">Start with curiosity. Add only the context you choose. Move forward on your terms.</p></div><div className="sn-steps">{[{ title: 'Step inside', desc: 'Explore the demo without signup. See how the tools fit your life.' }, { title: 'Make it yours', desc: 'Choose your preferences, review consent, and add relevant travel context.' }, { title: 'Find your next move', desc: 'Ask your Concierge, review your records, and decide what comes next.' }].map((step, i) => <div key={step.title}><span className="sn-step-number">0{i + 1}</span><h3>{step.title}</h3><p>{step.desc}</p></div>)}</div></div></section>
 
-      {/* ============= HOW IT WORKS ============= */}
-      <section id="how" className="py-20 md:py-28 border-t border-[hsl(43_96%_56%/0.1)]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="text-center mb-14 max-w-3xl mx-auto">
-            <Badge className="bg-[hsl(43_96%_56%/0.15)] text-[hsl(var(--gold))] border-[hsl(43_96%_56%/0.3)] mb-4">How It Works</Badge>
-            <h2 className="font-display text-3xl md:text-5xl font-bold mb-4">Your invisible chief operations officer.</h2>
-            <p className="text-lg text-[hsl(30_12%_80%)]">Three steps. Then SuperNomad disappears into the background and only resurfaces when you need to act.</p>
-          </div>
-          <div className="grid md:grid-cols-3 gap-6">
-            {steps.map(({ n, title, desc, bullets }) => (
-              <div key={n} className="rounded-2xl border border-[hsl(43_96%_56%/0.18)] bg-gradient-to-b from-[hsl(220_22%_12%)] to-[hsl(220_22%_10%)] p-7 relative overflow-hidden">
-                <div className="absolute top-4 right-5 font-display text-7xl font-bold text-[hsl(43_96%_56%/0.12)] leading-none">{n}</div>
-                <h3 className="font-display text-2xl font-bold mb-3 relative">{title}</h3>
-                <p className="text-[hsl(30_12%_80%)] leading-relaxed relative mb-5">{desc}</p>
-                <ul className="space-y-2 relative">
-                  {bullets.map((b) => (
-                    <li key={b} className="flex items-center gap-2 text-sm text-[hsl(30_12%_85%)]">
-                      <Check className="h-4 w-4 text-[hsl(var(--gold))] shrink-0" /> {b}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+        <section id="pricing" className="sn-section"><div className="sn-container"><div className="text-center max-w-2xl mx-auto"><Eyebrow>05 / YOUR MEMBERSHIP</Eyebrow><h2 className="sn-title">Start freely.<br /><em>Go further.</em></h2><p className="sn-copy">Explore the demo before choosing your membership.</p></div><div className="sn-pricing"><div className="sn-price-card"><Eyebrow>THE ESSENTIALS</Eyebrow><h3>Free</h3><p>A place to begin your borderless life.</p><div className="sn-price">$0<span>/ month</span></div><ul>{['AI Concierge — chat mode', 'Visa and travel-authorisation hub', 'Snomad ID encrypted vault', 'User-approved travel booking demo', 'Community, weather, and travel advisories'].map(x => <li key={x}><Check size={15} />{x}</li>)}</ul><DemoLink /></div><div className="sn-price-card sn-price-premium"><Eyebrow>A MORE COMPLETE PERSPECTIVE</Eyebrow><h3>Premium</h3><p>For a life that moves across borders.</p><div className="sn-price">$4.99<span>/ month</span></div><ul>{['Everything in Free', 'AI Concierge — voice + chat with memory', 'Tax-day and residency review tools', 'Travel reports with PDF and Excel exports', 'Priority support'].map(x => <li key={x}><Check size={15} />{x}</li>)}</ul><DemoLink /></div></div></div></section>
 
-      {/* ============= AI MAP ============= */}
-      <section className="relative py-20 md:py-28 border-t border-[hsl(43_96%_56%/0.1)] overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(at_50%_50%,hsl(43_96%_56%/0.08)_0px,transparent_48%)]" />
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="text-center mb-14 max-w-3xl mx-auto">
-            <Badge className="bg-[hsl(43_96%_56%/0.15)] text-[hsl(var(--gold))] border-[hsl(43_96%_56%/0.3)] mb-4"><Route className="mr-1.5 h-3 w-3" /> AI command map</Badge>
-            <h2 className="font-display text-3xl md:text-5xl font-bold mb-4">One user request. A full operating system behind it.</h2>
-            <p className="text-lg text-[hsl(30_12%_80%)]">Specialized assistants coordinate travel research, compliance context, identity controls, and user-approved actions.</p>
-          </div>
-          <div className="grid md:grid-cols-4 gap-4">
-            {aiMap.map(({ icon: Icon, title, desc }, index) => (
-              <div key={title} className="relative rounded-2xl border border-[hsl(43_96%_56%/0.18)] bg-[hsl(220_22%_12%/0.78)] p-6">
-                <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-[hsl(var(--gold-dark))] to-[hsl(var(--gold-light))] text-[hsl(220_22%_10%)]"><Icon className="h-6 w-6" /></div>
-                <div className="text-[10px] uppercase tracking-[0.24em] text-[hsl(var(--gold))]">Layer 0{index + 1}</div>
-                <h3 className="mt-2 font-display text-2xl font-bold text-white">{title}</h3>
-                <p className="mt-3 text-sm leading-relaxed text-[hsl(30_12%_76%)]">{desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+        <section id="trust" className="sn-section sn-pearl"><div className="sn-container"><div className="sn-section-heading"><div><Eyebrow>06 / TRUST IS A DESIGN PRINCIPLE</Eyebrow><h2 className="sn-title">Your life is personal.<br /><em>Keep it that way.</em></h2></div><Link to="/privacy-policy" className="sn-text-link">Read our privacy policy <ArrowUpRight size={17} /></Link></div><div className="sn-trust-grid">{[{ icon: Lock, title: 'An encrypted local vault', desc: 'AES-256-GCM encryption for locally stored vault data.' }, { icon: ShieldCheck, title: 'Permission, not assumption', desc: 'Review consent choices before connected actions.' }, { icon: Fingerprint, title: 'Control over your records', desc: 'Account-data deletion tools and clear privacy information.' }].map(({ icon: Icon, title, desc }) => <div key={title}><Icon size={26} /><h3>{title}</h3><p>{desc}</p></div>)}</div><p className="sn-trust-notice">SuperNomad provides informational guidance, not professional tax, legal, immigration, or medical advice. Demo itineraries and illustrative previews are not confirmed bookings. Review the <Link to="/terms">Terms & Conditions</Link> for details.</p></div></section>
 
-      {/* ============= LIFESTYLE ============= */}
-      <section className="py-20 md:py-28 relative">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="grid md:grid-cols-2 gap-10 lg:gap-16 items-center">
-            <div className="rounded-2xl overflow-hidden ring-1 ring-[hsl(43_96%_56%/0.2)] order-2 md:order-1">
-              <img src={lifestyleImg} alt="Friends playing padel at sunset" loading="lazy" className="w-full h-auto" width={1024} height={1024} />
-            </div>
-            <div className="space-y-6 order-1 md:order-2">
-              <Badge className="bg-[hsl(12_88%_59%/0.15)] text-[hsl(12_88%_70%)] border-[hsl(12_88%_59%/0.3)]">Discover · Connect · Thrive</Badge>
-              <h2 className="font-display text-3xl md:text-5xl font-bold">Move cities. Never restart your life.</h2>
-              <p className="text-lg text-[hsl(30_12%_80%)] leading-relaxed">
-                Discover padel, cycling, golf, dining, and user-led communities while settling into a new city.
-              </p>
-              <div className="grid sm:grid-cols-3 gap-3">
-                {sports.map((s) => (
-                  <div key={s.title} className="rounded-xl border border-[hsl(43_96%_56%/0.15)] bg-[hsl(220_22%_12%/0.6)] p-4">
-                    <div className="text-2xl mb-1">{s.emoji}</div>
-                    <div className="font-semibold mb-1">{s.title}</div>
-                    <div className="text-xs text-[hsl(30_12%_75%)] leading-snug">{s.desc}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ============= WHY (DIFFERENTIATORS) ============= */}
-      <section className="py-20 md:py-28 border-y border-[hsl(43_96%_56%/0.1)]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="text-center mb-14 max-w-3xl mx-auto">
-            <h2 className="font-display text-3xl md:text-5xl font-bold mb-4">Why global citizens choose SuperNomad.</h2>
-            <p className="text-lg text-[hsl(30_12%_80%)]">Not another travel app. Not another fintech. The operating system for borderless life.</p>
-          </div>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {[
-              { icon: Zap, title: 'Proactive, not reactive', desc: 'AI anticipates tax thresholds, visa deadlines, and compliance shifts before they hit.' },
-              { icon: Mic, title: 'Voice-enabled', desc: 'Use supported voice commands for hands-free navigation and Concierge conversations.' },
-              { icon: Lock, title: 'Sovereign by design', desc: 'AES-256-GCM local vault encryption, consent controls, and account data-deletion tools.' },
-              { icon: Globe2, title: 'Cross-border by design', desc: 'Bring travel records, official links, weather, embassies, and local discovery together.' },
-            ].map(({ icon: Icon, title, desc }) => (
-              <div key={title} className="text-center p-6">
-                <div className="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-[hsl(var(--gold-dark))] to-[hsl(var(--gold-light))] flex items-center justify-center text-[hsl(220_22%_10%)] mb-4 shadow-[var(--shadow-glow-gold)]">
-                  <Icon className="h-7 w-7" />
-                </div>
-                <h3 className="font-display text-xl font-bold mb-2">{title}</h3>
-                <p className="text-sm text-[hsl(30_12%_80%)] leading-relaxed">{desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ============= PRICING ============= */}
-      <section id="pricing" className="py-20 md:py-28">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6">
-          <div className="text-center mb-14">
-            <Badge className="bg-[hsl(43_96%_56%/0.15)] text-[hsl(var(--gold))] border-[hsl(43_96%_56%/0.3)] mb-4">Pricing</Badge>
-            <h2 className="font-display text-3xl md:text-5xl font-bold mb-4">Try it free. Upgrade if you love it.</h2>
-            <p className="text-lg text-[hsl(30_12%_80%)]">Demo unlocks the full experience — no credit card.</p>
-          </div>
-          <div className="grid md:grid-cols-2 gap-6">
-            <div className="rounded-2xl border border-[hsl(43_96%_56%/0.18)] bg-[hsl(220_22%_12%)] p-8">
-              <div className="font-display text-2xl font-bold mb-1">Free</div>
-              <div className="text-sm text-[hsl(30_12%_75%)] mb-5">Everything you need to live borderless</div>
-              <div className="font-display text-5xl font-bold mb-6">$0<span className="text-base font-normal text-[hsl(30_12%_70%)]">/month</span></div>
-              <ul className="space-y-3 text-sm mb-7">
-                {[
-                  'AI Concierge — chat mode',
-                  'Visa and travel-authorisation hub',
-                  'Snomad ID encrypted vault',
-                  'Trust Pass identity controls',
-                  'User-approved travel booking demo',
-                  'Community, weather, and travel advisories',
-                ].map(b => (
-                  <li key={b} className="flex items-start gap-2"><Check className="h-4 w-4 text-[hsl(var(--gold))] mt-0.5 shrink-0" /> {b}</li>
-                ))}
-              </ul>
-              <Link to={DEMO_APP_ENTRY} className="block">
-                <Button variant="outline" className="w-full border-[hsl(43_96%_56%/0.4)] text-white hover:bg-[hsl(43_96%_56%/0.1)] hover:text-white">Demo APP</Button>
-              </Link>
-            </div>
-            <div className="rounded-2xl border-2 border-[hsl(var(--gold))] bg-gradient-to-br from-[hsl(220_22%_14%)] to-[hsl(220_22%_10%)] p-8 relative shadow-[var(--shadow-glow-gold)]">
-              <Badge className="absolute -top-3 right-6 bg-gradient-to-r from-[hsl(var(--gold-dark))] to-[hsl(var(--gold-light))] text-[hsl(220_22%_10%)] font-semibold">Most Popular</Badge>
-              <div className="font-display text-2xl font-bold mb-1">Premium</div>
-              <div className="text-sm text-[hsl(30_12%_75%)] mb-5">Sovereign mode — full power</div>
-              <div className="font-display text-5xl font-bold mb-6">$4.99<span className="text-base font-normal text-[hsl(30_12%_70%)]">/month</span></div>
-              <ul className="space-y-3 text-sm mb-7">
-                {[
-                  'Everything in Free',
-                  'AI Concierge — voice + chat with memory',
-                  'Tax Day Calculator (183-day, SPT, residency)',
-                  'Travel Reports (PDF + Excel exports)',
-                  'Priority support',
-                ].map(b => (
-                  <li key={b} className="flex items-start gap-2"><Check className="h-4 w-4 text-[hsl(var(--gold))] mt-0.5 shrink-0" /> {b}</li>
-                ))}
-              </ul>
-              <Link to={DEMO_APP_ENTRY} className="block">
-                <Button className="w-full bg-gradient-to-r from-[hsl(var(--gold-dark))] via-[hsl(var(--gold))] to-[hsl(var(--gold-light))] text-[hsl(220_22%_10%)] font-semibold hover:opacity-95">
-                  Demo APP
-                </Button>
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ============= TRUST & COMPLIANCE ============= */}
-      <section id="trust" className="py-20 md:py-28 border-t border-[hsl(43_96%_56%/0.1)] bg-[hsl(220_22%_6%)]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          <div className="text-center mb-12 max-w-3xl mx-auto">
-            <Badge className="bg-[hsl(43_96%_56%/0.15)] text-[hsl(var(--gold))] border-[hsl(43_96%_56%/0.3)] mb-4">Trust & Compliance</Badge>
-            <h2 className="font-display text-3xl md:text-5xl font-bold mb-4">Your data. Your keys. Your control.</h2>
-            <p className="text-lg text-[hsl(30_12%_80%)]">SuperNomad is built on a sovereign trust framework — every sensitive field is encrypted client-side before it ever leaves your device.</p>
-          </div>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
-            {[
-              { icon: Lock, title: 'AES-256-GCM', desc: 'Client-side encryption for locally stored vault data.' },
-              { icon: Shield, title: 'Deletion Controls', desc: 'Tools for requesting account-data deletion.' },
-              { icon: Eye, title: 'Local Vault', desc: 'Sensitive vault fields are encrypted before local storage.' },
-              { icon: Check, title: 'Consent Controls', desc: 'Permission choices are presented before connected actions.' },
-            ].map(({ icon: Icon, title, desc }) => (
-              <div key={title} className="rounded-xl border border-[hsl(43_96%_56%/0.18)] bg-[hsl(220_22%_10%)] p-5">
-                <Icon className="h-6 w-6 text-[hsl(var(--gold))] mb-3" />
-                <div className="font-semibold mb-1">{title}</div>
-                <div className="text-xs text-[hsl(30_12%_75%)] leading-relaxed">{desc}</div>
-              </div>
-            ))}
-          </div>
-          <div className="rounded-xl border border-[hsl(43_96%_56%/0.15)] bg-[hsl(220_22%_10%)] p-6 text-sm text-[hsl(30_12%_80%)] leading-relaxed">
-            <p className="mb-3">
-              <strong className="text-white">Demo notice:</strong> SuperNomad runs in demo mode without sign-up. Demo data stays in your browser (localStorage) and never reaches our servers. When you create an account, your data is migrated under your user ID and protected by Row-Level Security.
-            </p>
-            <p>
-              <strong className="text-white">Important:</strong> SuperNomad provides informational guidance only. We are not a tax, legal, immigration, or medical advisor. Consult a qualified professional for advice specific to your situation. See our{' '}
-              <Link to="/privacy-policy" className="text-[hsl(var(--gold))] underline hover:no-underline">Privacy Policy</Link> and{' '}
-              <Link to="/terms" className="text-[hsl(var(--gold))] underline hover:no-underline">Terms & Conditions</Link>.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* ============= APP STORES ============= */}
-      <section className="py-16 md:py-20">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 text-center">
-          <Badge className="bg-[hsl(43_96%_56%/0.15)] text-[hsl(var(--gold))] border-[hsl(43_96%_56%/0.3)] mb-4">Mobile</Badge>
-          <h2 className="font-display text-3xl md:text-4xl font-bold mb-3">Native apps coming soon.</h2>
-          <p className="text-[hsl(30_12%_80%)] mb-8 max-w-2xl mx-auto">For now, SuperNomad runs beautifully in your browser — install it as a web app from your phone for the full native feel.</p>
-          <div className="flex flex-wrap justify-center gap-4">
-            <div className="flex items-center gap-3 rounded-xl bg-[hsl(220_22%_12%)] border border-[hsl(43_96%_56%/0.2)] px-5 py-3 opacity-80 cursor-not-allowed" aria-disabled="true">
-              <Apple className="h-7 w-7 text-white" />
-              <div className="text-left">
-                <div className="text-[10px] text-[hsl(30_12%_70%)]">Coming soon to</div>
-                <div className="font-semibold text-white">App Store</div>
-              </div>
-            </div>
-            <div className="flex items-center gap-3 rounded-xl bg-[hsl(220_22%_12%)] border border-[hsl(43_96%_56%/0.2)] px-5 py-3 opacity-80 cursor-not-allowed" aria-disabled="true">
-              <Smartphone className="h-7 w-7 text-white" />
-              <div className="text-left">
-                <div className="text-[10px] text-[hsl(30_12%_70%)]">Coming soon to</div>
-                <div className="font-semibold text-white">Google Play</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ============= QUICK ACCESS ============= */}
-      <section className="py-10 border-y border-[hsl(43_96%_56%/0.1)] bg-[hsl(220_22%_7%)]">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-5 rounded-2xl border border-[hsl(43_96%_56%/0.18)] bg-[hsl(220_22%_11%/0.72)] p-5 sm:p-6">
-            <div className="text-center sm:text-left">
-              <div className="font-display text-2xl font-bold text-white">Go straight to the product.</div>
-              <div className="text-sm text-[hsl(30_12%_76%)]">Explore the product directly in guided demo mode.</div>
-            </div>
-            <div className="flex flex-wrap justify-center gap-3">
-              <Link to={DEMO_APP_ENTRY}><Button className="bg-gradient-to-r from-[hsl(var(--gold-dark))] via-[hsl(var(--gold))] to-[hsl(var(--gold-light))] text-[hsl(220_22%_10%)] font-semibold"><Rocket className="mr-2 h-4 w-4" /> Demo APP</Button></Link>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ============= FINAL CTA ============= */}
-      <section className="relative py-24 md:py-32 overflow-hidden">
-        <div className="absolute inset-0">
-          <img src={travelImg} alt="" className="w-full h-full object-cover opacity-30" loading="lazy" />
-          <div className="absolute inset-0 bg-gradient-to-b from-[hsl(220_22%_8%)] via-[hsl(220_22%_8%/0.85)] to-[hsl(220_22%_8%)]" />
-        </div>
-        <div className="relative max-w-3xl mx-auto px-4 sm:px-6 text-center">
-          <img src={logo} alt="" className="w-20 h-20 mx-auto rounded-xl mb-6 ring-1 ring-[hsl(43_96%_56%/0.4)] shadow-[var(--shadow-glow-gold)]" loading="lazy" width={80} height={80} />
-          <h2 className="font-display text-4xl md:text-6xl font-bold mb-5 leading-tight">
-            Your sovereign life,{' '}
-            <span className="bg-gradient-to-r from-[hsl(var(--gold-dark))] via-[hsl(var(--gold))] to-[hsl(var(--gold-light))] bg-clip-text text-transparent">starts now.</span>
-          </h2>
-          <p className="text-lg text-[hsl(30_12%_80%)] mb-8">Open the app and explore the guided demo.</p>
-          <Link to={DEMO_APP_ENTRY}>
-            <Button size="lg" className="bg-gradient-to-r from-[hsl(var(--gold-dark))] via-[hsl(var(--gold))] to-[hsl(var(--gold-light))] text-[hsl(220_22%_10%)] font-semibold text-lg px-10 py-7 hover:opacity-95 shadow-[var(--shadow-glow-gold)] hover:scale-[1.02] transition-transform">
-              <Rocket className="mr-2 h-5 w-5" /> Demo APP
-              <ArrowRight className="ml-2 h-5 w-5" />
-            </Button>
-          </Link>
-          <p className="text-xs text-[hsl(30_12%_70%)] mt-5">No signup · Demo unlocks the full experience · Voice-controlled.</p>
-        </div>
-      </section>
-
-      {/* ============= FOOTER ============= */}
-      <footer className="border-t border-[hsl(43_96%_56%/0.15)] bg-[hsl(220_22%_6%)] py-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="grid md:grid-cols-4 gap-8 mb-10">
-            <div className="md:col-span-2">
-              <div className="flex items-center gap-2.5 mb-4">
-                <img src={logo} alt="" className="h-9 w-9 rounded-md" width={36} height={36} />
-                <span className="font-display text-lg font-bold">Super<span className="text-[hsl(var(--gold))]">Nomad</span></span>
-              </div>
-              <p className="text-sm text-[hsl(30_12%_75%)] max-w-md leading-relaxed">
-                The Operating System for Global Citizens. Consolidating tax, visa, identity, banking, community, and security into one intelligent, sovereign platform.
-              </p>
-            </div>
-            <div>
-              <div className="font-semibold text-white mb-3 text-sm">Product</div>
-              <ul className="space-y-2 text-sm text-[hsl(30_12%_75%)]">
-                <li><Link to={DEMO_APP_ENTRY} className="hover:text-[hsl(var(--gold))]">Demo APP</Link></li>
-                <li><a href="#ecosystem" className="hover:text-[hsl(var(--gold))]">Features</a></li>
-                <li><a href="#pricing" className="hover:text-[hsl(var(--gold))]">Pricing</a></li>
-                <li><a href="#how" className="hover:text-[hsl(var(--gold))]">How it works</a></li>
-              </ul>
-            </div>
-            <div>
-              <div className="font-semibold text-white mb-3 text-sm">Legal</div>
-              <ul className="space-y-2 text-sm text-[hsl(30_12%_75%)]">
-                <li><Link to="/privacy-policy" className="hover:text-[hsl(var(--gold))]">Privacy Policy</Link></li>
-                <li><Link to="/terms" className="hover:text-[hsl(var(--gold))]">Terms & Conditions</Link></li>
-                <li><a href="#trust" className="hover:text-[hsl(var(--gold))]">Trust & Security</a></li>
-              </ul>
-            </div>
-          </div>
-          <div className="pt-6 border-t border-[hsl(43_96%_56%/0.1)] flex flex-col md:flex-row gap-4 items-center justify-between text-xs text-[hsl(30_12%_70%)]">
-            <div>© 2026 SuperNomad. Built for the borderless generation.</div>
-            <div className="flex flex-wrap gap-x-5 gap-y-1 items-center">
-              <span className="flex items-center gap-1.5"><Lock className="h-3 w-3 text-[hsl(var(--gold))]" /> AES-256-GCM</span>
-              <span className="flex items-center gap-1.5"><Shield className="h-3 w-3 text-[hsl(var(--gold))]" /> Privacy controls</span>
-              <span>SuperNomad is not a tax, legal, or financial advisor.</span>
-            </div>
-          </div>
-        </div>
-      </footer>
-
-      {/* Breathing concierge orb (landing only) */}
-      <ConciergeOrb />
+        <section className="sn-final"><div className="sn-container text-center"><Eyebrow>THE WORLD IS STILL YOURS TO EXPLORE</Eyebrow><h2 className="sn-title">Your next chapter.<br /><em>A clearer beginning.</em></h2><p className="sn-copy max-w-md mx-auto">See what a more organized borderless life could look like.</p><DemoLink className="mt-7" /><p className="text-xs text-site-muted mt-5">In your browser. On your terms.</p></div></section>
+      </main>
+      <footer className="sn-footer"><div className="sn-container"><div className="flex flex-col md:flex-row justify-between gap-8 pb-9"><div><a href="#top" className="font-display text-2xl">Super<span className="text-site-gold">Nomad</span></a><p className="text-sm text-site-muted mt-3">The Operating System for Global Citizens.</p></div><nav aria-label="Footer navigation" className="flex flex-wrap gap-x-7 gap-y-4 text-xs text-site-muted"><a href="#ecosystem">Features</a><a href="#pricing">Pricing</a><Link to="/privacy-policy">Privacy Policy</Link><Link to="/terms">Terms & Conditions</Link></nav></div><div className="sn-footer-bottom"><span>© {new Date().getFullYear()} SuperNomad</span><span>Built for a life beyond borders.</span></div></div></footer>
+      <Dialog open={filmOpen} onOpenChange={setFilmOpen}><DialogContent className="sn-film max-w-5xl"><DialogTitle className="font-display text-xl">The SuperNomad film</DialogTitle>{filmOpen && <video src="/videos/supernomad-teaser.mp4" poster={heroImg} controls autoPlay playsInline preload="metadata" className="w-full rounded-lg" />}<DialogDescription className="text-xs text-site-muted">AI-generated brand film · illustrative scenes, not a record of live services.</DialogDescription></DialogContent></Dialog>
     </div>
   );
 };
-
 export default Landing;

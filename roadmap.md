@@ -123,3 +123,7 @@
 - [ ] Optional persisted-memory/proof services: verify authenticated account behavior beyond the anonymous demo test.
 
 - [ ] Confirm the post-change daily running-credit trend after comparable traffic and billing ingestion; no exact savings or 15-credit blocking guarantee yet.
+
+## High-tech luxury website
+- [x] Redesign the public website with champagne/obsidian styling, stable typography and truthful interactive previews.
+- [x] Verify three screen sizes, local preview choices, planned-day slider, feature tabs, film playback, direct Concierge entry, and 11 public website/entry tests.
