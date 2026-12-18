@@ -133,3 +133,9 @@
 - [x] Add a complete local Lisbon–Madrid journey with hotel, dining, concert/football preferences.
 - [x] Add purposeful motion, richer image stories and reduced-motion support.
 - [x] Verify images, journey choices, keyboard/reduced-motion, film, demo entry and regression tests.
+
+## Clear three-second website opening
+- [x] Replace the busy opening collage with a simple business-traveller photograph and direct AI Concierge message.
+- [x] Add five clear visual product slides immediately after the opening.
+- [x] Preserve the detailed journey, local previews, app logic, and low-cost AI settings.
+- [x] Verify focused tests, governance, keyboard/reduced-motion, film, images, and three screen sizes.

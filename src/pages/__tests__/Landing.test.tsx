@@ -6,6 +6,19 @@ import { DEMO_APP_ENTRY } from '@/utils/mobileEntry';
 vi.mock('@/services/AffiliateService', () => ({ AffiliateService: { captureRefFromUrl: vi.fn() } }));
 const open = () => render(<MemoryRouter><Landing /></MemoryRouter>);
 describe('public website previews', () => {
+  it('opens with a clear promise and five visual product stories', () => {
+    open();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('One App.Your own AI Concierge.');
+    expect(document.querySelector('.sn-hero-copy')).toHaveTextContent('Plan travel. Track tax days.Feel at home anywhere.');
+    const tabs = screen.getByRole('tablist', { name: 'What SuperNomad can do' });
+    for (const name of ['AI Concierge', 'Travel Planning', 'Tax Day Calculator', 'Identity Vault', 'Local Life']) {
+      expect(screen.getByRole('tab', { name })).toBeInTheDocument();
+    }
+    expect(tabs).toBeVisible();
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Tax Day Calculator' }), { button: 0, ctrlKey: false });
+    expect(screen.getByText('Keep track of your tax days.')).toBeInTheDocument();
+    for (const link of screen.getAllByRole('link', { name: 'Explore Tax Intelligence' })) expect(link).toHaveAttribute('href', DEMO_APP_ENTRY);
+  });
   it('keeps preview conversations local and states that sports introductions are paused', () => {
     open();
     fireEvent.click(screen.getByRole('button', { name: 'Sports & local life' }));
@@ -26,7 +39,7 @@ describe('public website previews', () => {
   it('preserves direct Concierge demo entry from the website', () => {
     open();
     for (const link of screen.getAllByRole('link', { name: 'Demo APP' })) expect(link).toHaveAttribute('href', DEMO_APP_ENTRY);
-    expect(screen.getByRole('link', { name: 'Meet your Concierge' })).toHaveAttribute('href', DEMO_APP_ENTRY);
+    for (const link of screen.getAllByRole('link', { name: 'Meet your Concierge' })) expect(link).toHaveAttribute('href', DEMO_APP_ENTRY);
   });
   it('keeps flight, hotel, restaurant and evening visible throughout the journey', () => {
     open();

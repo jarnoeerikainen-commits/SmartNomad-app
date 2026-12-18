@@ -7,8 +7,9 @@ import { DEMO_APP_ENTRY } from '@/utils/mobileEntry';
 import logo from '@/assets/supernomad-logo.jpg';
 import heroImg from '@/assets/landing-hero.jpg';
 import arrivalAsset from '@/assets/cinematic-arrival.webp.asset.json';
-import hotelAsset from '@/assets/boutique-suite.webp.asset.json';
 import eveningAsset from '@/assets/stadium-evening.webp.asset.json';
+import executiveAsset from '@/assets/executive-arrival.webp.asset.json';
+import securityImg from '@/assets/landing-security.jpg';
 import { JourneyPreview, JourneyStory } from '@/components/landing/JourneyPreview';
 
 const examples = {
@@ -63,39 +64,49 @@ const Landing: React.FC = () => {
             <span className="font-display text-xl tracking-tight">Super<span className="text-site-gold">Nomad</span></span>
           </a>
           <nav aria-label="Main navigation" className="hidden lg:flex gap-7 text-xs text-site-muted">
-            <a href="#journey">Your journey</a><a href="#concierge">Concierge AI</a><a href="#ecosystem">The ecosystem</a><a href="#pricing">Membership</a><a href="#trust">Our principles</a>
+            <a href="#ecosystem">What it does</a><a href="#concierge">Concierge AI</a><a href="#journey">Your journey</a><a href="#pricing">Membership</a><a href="#trust">Our principles</a>
           </nav>
           <DemoLink className="sn-header-cta" />
         </div>
       </header>
       <main id="main">
-        <section id="top" className="sn-hero">
-          <img src={arrivalAsset.url} alt="" className="sn-hero-background" width={1920} height={1080} />
+        <section id="top" className="sn-hero sn-hero-simple">
+          <img src={executiveAsset.url} alt="Well-dressed businesswoman checking her phone in an executive airport lounge" className="sn-hero-background" width={1792} height={1008} />
           <div className="sn-hero-shade" />
           <div className="sn-container relative">
-            <div className="grid lg:grid-cols-[1.1fr_1fr] items-center gap-14 lg:gap-12">
-              <div>
-                <Eyebrow><span className="sn-line" /> THE OPERATING SYSTEM FOR GLOBAL CITIZENS</Eyebrow>
-                <h1 className="sn-hero-title">Life without<br />borders.<br /><em>Not without order.</em></h1>
-                <p className="sn-hero-copy">Your borderless life, one app. Bring travel, tax days, identity, and local life into one considered AI experience.</p>
-                <div className="flex flex-wrap gap-3 mt-8"><DemoLink /><button className="sn-button sn-button-quiet" onClick={() => setFilmOpen(true)}><PlayCircle size={18} /> Watch the film</button></div>
-                <p className="mt-4 text-xs text-site-muted">Explore the demo. No signup required.</p>
-                <div className="sn-hero-trust"><span><Lock size={14} /> Encrypted local vault</span><span><Mic size={14} /> Voice-enabled Concierge</span></div>
-              </div>
-              <div className="sn-hero-collage" aria-label="Illustrative complete travel experience">
-                <div className="sn-collage-main"><img src={hotelAsset.url} alt="AI-generated boutique hotel suite" /><div className="sn-scene-overlay" /><span className="sn-demo-label">ILLUSTRATIVE JOURNEY</span><div className="sn-collage-caption"><span>LISBON → MADRID</span><h2>One trip.<br /><em>All your preferences.</em></h2></div></div>
-                <a href="#journey" className="sn-collage-ticket"><span className="sn-icon"><Plane size={20} /></span><div><span className="sn-small-label">YOUR COMPLETE JOURNEY</span><strong>Flight · Hotel · Restaurant</strong><span>Plus your favourite concert or football match</span></div><ArrowUpRight size={18} /></a>
-                <div className="sn-collage-evening"><img src={eveningAsset.url} alt="AI-generated stadium evening" /><div className="sn-scene-overlay" /><span>Make the evening yours.</span></div>
-                <span className="sn-hero-image-credit">AI-generated illustrative scenes</span>
-              </div>
+            <div className="sn-hero-message">
+              <Eyebrow><span className="sn-line" /> FOR A LIFE BEYOND BORDERS</Eyebrow>
+              <h1 className="sn-hero-title">One App.<br /><em>Your own AI Concierge.</em></h1>
+              <p className="sn-hero-copy">Plan travel. Track tax days.<br />Feel at home anywhere.</p>
+              <div className="flex flex-wrap gap-3 mt-8"><DemoLink /><button className="sn-button sn-button-quiet" onClick={() => setFilmOpen(true)}><PlayCircle size={18} /> Watch the film</button></div>
+              <p className="mt-4 text-xs text-site-muted">Explore the demo. No signup required.</p>
             </div>
-            <div className="sn-hero-bottom"><span>DESIGNED FOR A LIFE IN MOTION</span><a href="#concierge">Discover SuperNomad <ChevronDown size={14} /></a></div>
+            <div className="sn-hero-cues" aria-label="What SuperNomad does">
+              <a href="#concierge"><Sparkles size={19} /><span><strong>AI Concierge</strong><small>Ask or speak</small></span></a>
+              <a href="#problem"><Calculator size={19} /><span><strong>Tax Day Calculator</strong><small>Record and review</small></span></a>
+              <a href="#journey"><Plane size={19} /><span><strong>Travel & Local Life</strong><small>Plan and discover</small></span></a>
+            </div>
+            <div className="sn-hero-simple-bottom"><a href="#ecosystem">See what the app does <ChevronDown size={15} /></a><span>AI-generated editorial image</span></div>
           </div>
         </section>
 
         <div className="sn-category-strip" aria-label="Product areas"><div className="sn-container flex flex-wrap justify-between gap-5">{['AI CONCIERGE', 'TAX INTELLIGENCE', 'TRAVEL & IDENTITY', 'LOCAL LIFE'].map(x => <span key={x}>{x}</span>)}</div></div>
 
-        <JourneyPreview />
+        <section id="ecosystem" className="sn-section">
+          <div className="sn-container"><div className="sn-section-heading"><div><Eyebrow>ONE APP / EVERY ESSENTIAL</Eyebrow><h2 className="sn-title">What can SuperNomad do?</h2></div><p className="sn-copy max-w-sm">Start with your AI Concierge, then explore the tools that make a life across borders easier to organize.</p></div>
+            <Tabs defaultValue="concierge" className="sn-showcase sn-product-showcase"><TabsList className="sn-tabs sn-product-tabs bg-transparent" aria-label="What SuperNomad can do"><TabsTrigger className="data-[state=active]:bg-transparent data-[state=active]:text-site-gold" value="concierge">AI Concierge</TabsTrigger><TabsTrigger className="data-[state=active]:bg-transparent data-[state=active]:text-site-gold" value="travel">Travel Planning</TabsTrigger><TabsTrigger className="data-[state=active]:bg-transparent data-[state=active]:text-site-gold" value="tax">Tax Day Calculator</TabsTrigger><TabsTrigger className="data-[state=active]:bg-transparent data-[state=active]:text-site-gold" value="identity">Identity Vault</TabsTrigger><TabsTrigger className="data-[state=active]:bg-transparent data-[state=active]:text-site-gold" value="local">Local Life</TabsTrigger></TabsList>
+              {[
+                { id: 'concierge', img: executiveAsset.url, label: 'ASK OR SPEAK', title: 'Your own AI Concierge.', desc: 'Plan a trip, ask a question, or explore a city by chat or voice. You review every suggestion.', icon: Sparkles, action: 'Meet your Concierge' },
+                { id: 'travel', img: arrivalAsset.url, label: 'FLIGHTS TO LOCAL FAVOURITES', title: 'Travel shaped around you.', desc: 'Bring flight, hotel, dining, and event preferences into one complete journey.', icon: Plane, action: 'Plan a journey' },
+                { id: 'tax', img: heroImg, label: 'RECORD. REVIEW. EXPORT.', title: 'Keep track of your tax days.', desc: 'Record actual visits separately from plans, review country rules, and export records for your advisor.', icon: Calculator, action: 'Explore Tax Intelligence' },
+                { id: 'identity', img: securityImg, label: 'PRIVATE BY DESIGN', title: 'Your identity. Your control.', desc: 'Organize sensitive records in your encrypted local vault and choose what each connected service may access.', icon: Fingerprint, action: 'Explore Identity Vault' },
+                { id: 'local', img: eveningAsset.url, label: 'SETTLE IN FASTER', title: 'Feel at home anywhere.', desc: 'Discover workspaces, local services, and source-listed sports venues when you ask. People introductions remain paused.', icon: Trophy, action: 'Explore Local Life' },
+              ].map(item => <TabsContent key={item.id} value={item.id} className="sn-tab-panel"><img src={item.img} alt="" loading="lazy" /><div className="sn-tab-shade" /><div className="sn-tab-copy"><item.icon size={27} className="text-site-gold mb-6" /><Eyebrow>{item.label}</Eyebrow><h3 className="font-display text-3xl md:text-4xl mt-4 mb-5">{item.title}</h3><p className="text-site-muted text-sm leading-relaxed max-w-md">{item.desc}</p><DemoLink className="mt-7">{item.action}</DemoLink></div></TabsContent>)}
+            </Tabs>
+            <div className="sn-capabilities">{capabilities.map(({ icon: Icon, title, desc }) => <div key={title} className="sn-capability"><Icon size={22} /><h3>{title}</h3><p>{desc}</p></div>)}</div>
+          </div>
+        </section>
+
 
         <section id="concierge" className="sn-section sn-concierge">
           <div className="sn-container grid lg:grid-cols-2 gap-12 lg:gap-20 items-center">
@@ -109,6 +120,8 @@ const Landing: React.FC = () => {
           </div>
         </section>
 
+        <JourneyPreview />
+
         <JourneyStory />
 
         <section id="problem" className="sn-section sn-pearl">
@@ -118,14 +131,7 @@ const Landing: React.FC = () => {
           </div>
         </section>
 
-        <section id="ecosystem" className="sn-section">
-          <div className="sn-container"><div className="sn-section-heading"><div><Eyebrow>03 / ONE CONNECTED ECOSYSTEM</Eyebrow><h2 className="sn-title">A world of tools.<br /><em>One place to begin.</em></h2></div><p className="sn-copy max-w-sm">From your first question to your next chapter, explore the tools that make a borderless life easier to organize.</p></div>
-            <Tabs defaultValue="travel" className="sn-showcase"><TabsList className="sn-tabs" aria-label="Explore product areas"><TabsTrigger value="travel">Travel</TabsTrigger><TabsTrigger value="tax">Tax Intelligence</TabsTrigger><TabsTrigger value="identity">Identity Vault</TabsTrigger><TabsTrigger value="local">Local Life</TabsTrigger></TabsList>
-              {[{ id: 'travel', img: arrivalAsset.url, label: 'THE NEXT CHAPTER', title: 'Your journey. Thought through.', desc: 'Bring itinerary research, loyalty preferences, and approved demo bookings into one conversation.', icon: Plane }, { id: 'tax', img: hotelAsset.url, label: 'A CLEARER PICTURE', title: 'Your travel days, in context.', desc: 'Review confirmed visits and planned stays alongside country-specific day-counting information.', icon: Calculator }, { id: 'identity', img: heroImg, label: 'PRIVACY BY CHOICE', title: 'Carry less. Control more.', desc: 'Organize sensitive records in your encrypted local vault and review permissions before connected actions.', icon: Fingerprint }, { id: 'local', img: eveningAsset.url, label: 'BEYOND THE ITINERARY', title: 'Find your rhythm in a new city.', desc: 'Discover workspaces, local services, and source-listed sports venues when you ask. People introductions remain paused.', icon: Trophy }].map(item => <TabsContent key={item.id} value={item.id} className="sn-tab-panel"><img src={item.img} alt="" loading="lazy" /><div className="sn-tab-shade" /><div className="sn-tab-copy"><item.icon size={27} className="text-site-gold mb-6" /><Eyebrow>{item.label}</Eyebrow><h3 className="font-display text-3xl md:text-4xl mt-4 mb-5">{item.title}</h3><p className="text-site-muted text-sm leading-relaxed max-w-md">{item.desc}</p><DemoLink className="mt-7">Explore the app</DemoLink></div></TabsContent>)}
-            </Tabs>
-            <div className="sn-capabilities">{capabilities.map(({ icon: Icon, title, desc }) => <div key={title} className="sn-capability"><Icon size={22} /><h3>{title}</h3><p>{desc}</p></div>)}</div>
-          </div>
-        </section>
+
 
         <section id="how" className="sn-section sn-how"><div className="sn-container"><Eyebrow>04 / SIMPLE BY DESIGN</Eyebrow><div className="sn-section-heading"><h2 className="sn-title">Complex life.<br /><em>Considered simplicity.</em></h2><p className="sn-copy max-w-sm">Start with curiosity. Add only the context you choose. Move forward on your terms.</p></div><div className="sn-steps">{[{ title: 'Step inside', desc: 'Explore the demo without signup. See how the tools fit your life.' }, { title: 'Make it yours', desc: 'Choose your preferences, review consent, and add relevant travel context.' }, { title: 'Find your next move', desc: 'Ask your Concierge, review your records, and decide what comes next.' }].map((step, i) => <div key={step.title}><span className="sn-step-number">0{i + 1}</span><h3>{step.title}</h3><p>{step.desc}</p></div>)}</div></div></section>
 
